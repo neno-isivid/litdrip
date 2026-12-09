@@ -278,6 +278,8 @@ def run_setup(args) -> int:
     config_path = CONFIG_DIR / "settings.yaml"
     current = yaml.safe_load(config_path.read_text(encoding="utf-8")) if config_path.exists() else {}
     customised = _is_customised()
+    if args.add:
+        return _run_add(args, interactive)
     if customised and not args.force:
         if args.add:
             return _run_add(args, interactive)
