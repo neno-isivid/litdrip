@@ -456,6 +456,10 @@ def cmd_write(args) -> int:
     cfg = settings()
     conn = db.connect()
     result = build_day(conn, cfg, limit=args.limit, summarize=not args.no_summarize)
+    if not result.get("total"):
+        print("nothing in the window yet — fetching first, this takes a minute...")
+        fetch_sources(conn, cfg)
+        result = build_day(conn, cfg, limit=args.limit, summarize=not args.no_summarize)
     print(f"deep {result['deep']} · stretch {result['stretch']} · headlines {result['headline']}")
     if not result["deep"] and not result["headline"]:
         print("Nothing matched. Check the keywords with `litdrip score`, or widen them with "
