@@ -376,6 +376,18 @@ def run_setup(args) -> int:
         else:
             model = ""
 
+    depth = answers.get("summary_depth")
+    if not depth and interactive:
+        print("\nHow long should each write-up be?")
+        print("  1) short  — two bullets, ~100 words, for skimming")
+        print("  2) medium — three bullets, ~250 words (what most people want)")
+        print("  3) deep   — four bullets, ~500 words, more numbers and baselines")
+        choice = _ask("choose 1-3", default="2")
+        depth = {"1": "short", "2": "medium", "3": "deep"}.get(choice[:1], "medium")
+    from .summarize import resolve_depth
+
+    depth = resolve_depth(depth)
+
     sync_default = str(Path.home() / "Documents" / "litdrip")
     sync_dir = answers.get("sync_dir")
     if sync_dir is None:
@@ -420,6 +432,7 @@ def run_setup(args) -> int:
     merged.update({
         "timezone": timezone,
         "sync_dir": sync_dir,
+        "summary_depth": depth,
         "model": model or merged.get("model", ""),
         "model_fallback": merged.get("model_fallback", ""),
     })
@@ -437,7 +450,8 @@ def run_setup(args) -> int:
     _write_yaml(local_path, local)
 
     print(f"\nwrote {CONFIG_DIR}")
-    print(f"  {len(journals)} journals, {len(authors)} authors, {len(keywords)} keywords")
+    print(f"  {len(journals)} journals, {len(authors)} authors, {len(keywords)} keywords, "
+          f"{depth} summaries")
 
     if provider != "none" and not args.skip_preview:
         if not _preview(interactive):

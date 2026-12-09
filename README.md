@@ -84,10 +84,24 @@ Prefer editing files by hand? They are the five in `~/.litdrip/config/`:
 | `topics.yaml` | keywords, search queries, topic weights |
 | `journals.yaml` | journals, their ISSNs, weights |
 | `authors.yaml` | people you follow (optional) |
-| `settings.yaml` | window, counts, timezone, model, schedule |
+| `settings.yaml` | window, counts, timezone, model, summary depth, schedule |
 
 The digest lands in `~/.litdrip/out/`, and in your synced folder if you set one.
 Prefer to let an agent do the setup? Point it at [AGENTS.md](AGENTS.md).
+
+## Summary depth
+
+`summary_depth` in `settings.yaml` (and asked in `setup`) sets how much prose you get:
+
+| level | gist | prose | for |
+| --- | --- | --- | --- |
+| `short` | 2 bullets | ~100 words | skimming a broad field |
+| `medium` | 3 bullets | ~250 words | the default |
+| `deep` | 4 bullets | ~500 words | a paper you will argue with |
+
+The structure stays the same — gist, what they did, what is actually new — only the
+depth changes. Changing it applies to the next run; `litdrip resummarize` rewrites an
+existing day at the new depth.
 
 ## Where papers come from
 

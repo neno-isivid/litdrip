@@ -35,16 +35,46 @@ INSTRUCTIONS
 
 OUTPUT FORMAT — exactly these three bold labels, no title, no preamble, no code fences:
 **Gist**
-- three bullets, max 18 words each, the third may be the limitation
+- {bullet_hint}
 **What they did**
 {what_len}
 **What is actually new**
 {why_len}
 """
 
-SHORT_LEN = "one paragraph of 110-170 words"
-LONG_LEN = "one or two paragraphs, 180-300 words in total"
-WHY_LEN = "80-140 words, no more"
+DEPTHS = {
+    "short": {
+        "bullets": 2,
+        "bullet_hint": "two bullets, max 14 words each — only what is essential",
+        "what": "one tight paragraph, 60-90 words: the data, the method, the headline number",
+        "what_full": "one tight paragraph, 90-120 words: the data, the method, the headline number",
+        "why": "40-60 words: what is new, and the single main limitation",
+    },
+    "medium": {
+        "bullets": 3,
+        "bullet_hint": "three bullets, max 18 words each, the third may be the limitation",
+        "what": "one paragraph of 110-170 words",
+        "what_full": "one or two paragraphs, 180-300 words in total",
+        "why": "80-140 words, no more",
+    },
+    "deep": {
+        "bullets": 4,
+        "bullet_hint": "three or four bullets, max 20 words each",
+        "what": "two or three paragraphs, 260-380 words in total: data, setup, baselines, results with numbers, and what was not tested",
+        "what_full": "two or three paragraphs, 300-450 words in total: data, setup, baselines, results with numbers, and what was not tested",
+        "why": "120-180 words: what is new relative to prior work, what it does not establish, and what would falsify it",
+    },
+}
+
+DEPTH_ALIASES = {
+    "short": "short", "s": "short", "brief": "short",
+    "medium": "medium", "m": "medium", "normal": "medium", "default": "medium",
+    "deep": "deep", "d": "deep", "in-depth": "deep", "in_depth": "deep", "indepth": "deep", "long": "deep",
+}
+
+
+def resolve_depth(value: str | None) -> str:
+    return DEPTH_ALIASES.get(str(value or "medium").strip().lower(), "medium")
 
 HEADLINE_TEMPLATE = """For each numbered paper below, write one line (max 16 words) saying what it actually is or does.
 Plain, specific, no hype, no marketing words, do not just restate the title. If the abstract is missing, say what the title implies in neutral terms.
@@ -90,15 +120,17 @@ def _clean(text: str) -> str:
     return text
 
 
-def build_deep_prompt(paper: dict, ctx: dict, fulltext: str = "") -> str:
+def build_deep_prompt(paper: dict, ctx: dict, fulltext: str = "", depth: str = "medium") -> str:
+    depth = resolve_depth(depth)
+    level = DEPTHS[depth]
     authors = paper.get("authors_list") or []
     author_str = ", ".join(authors[:4]) + (" et al." if len(authors) > 4 else "")
     if fulltext:
         fulltext_block = "FULL TEXT EXCERPT (may be trimmed):\n" + fulltext + "\n"
-        what_len, why_len = LONG_LEN, WHY_LEN
+        what_len = level["what_full"]
     else:
         fulltext_block = "(No full text available — abstract only.)\n"
-        what_len, why_len = SHORT_LEN, WHY_LEN
+        what_len = level["what"]
 
     context_lines = []
     nearest = ctx.get("nearest") or []
@@ -138,13 +170,14 @@ def build_deep_prompt(paper: dict, ctx: dict, fulltext: str = "") -> str:
         abstract=(paper.get("abstract") or "No abstract available.")[:4000],
         fulltext_block=fulltext_block,
         context_block=context_block,
+        bullet_hint=level["bullet_hint"],
         what_len=what_len,
-        why_len=why_len,
+        why_len=level["why"],
     )
 
 
-def summarize_deep(paper: dict, ctx: dict, settings, fulltext: str = "") -> str:
-    prompt = build_deep_prompt(paper, ctx, fulltext)
+def summarize_deep(paper: dict, ctx: dict, settings, fulltext: str = "", depth: str | None = None) -> str:
+    prompt = build_deep_prompt(paper, ctx, fulltext, depth or settings.get("summary_depth") or "medium")
     text = run_llm(
         prompt,
         settings.get("model"),
@@ -157,10 +190,11 @@ def summarize_deep(paper: dict, ctx: dict, settings, fulltext: str = "") -> str:
 def summarize_all(papers: list[dict], contexts: dict[str, dict], fulltexts: dict[str, str], settings) -> dict[str, str]:
     out: dict[str, str] = {}
     workers = max(1, int(settings.get("llm_concurrency", 5)))
+    depth = resolve_depth(settings.get("summary_depth"))
 
     def work(paper):
         return paper["id"], summarize_deep(paper, contexts.get(paper["id"], {}), settings,
-                                            fulltexts.get(paper["id"], ""))
+                                            fulltexts.get(paper["id"], ""), depth)
 
     with ThreadPoolExecutor(max_workers=workers) as pool:
         futures = {pool.submit(work, p): p for p in papers}

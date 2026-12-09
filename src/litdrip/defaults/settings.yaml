@@ -6,6 +6,12 @@ window_days: 5
 # Your local timezone, used when stamping digests.
 timezone: UTC   # e.g. Europe/Berlin, America/New_York
 
+# How much prose per paper: short | medium | deep.
+#   short  two bullets and ~100 words, for skimming
+#   medium three bullets and ~250 words (default)
+#   deep   four bullets and ~500 words, with more numbers and baselines
+summary_depth: medium
+
 # How many papers get the full write-up vs a one-line mention.
 max_deep: 10
 max_headlines: 25

@@ -54,7 +54,7 @@ Later additions use the same answers file with `--add`, which appends instead of
 
 `answers.yaml` takes: `field`, `keywords` (comma string or list), `journals` (names),
 `authors` (names), `provider` (`opencode` or `openai`), `model`, `base_url`, `api_key`,
-`timezone`, `sync_dir`, `openalex_api_key`.
+`timezone`, `sync_dir`, `openalex_api_key`, `summary_depth` (`short`, `medium`, `deep`).
 
 Everything below is what the wizard writes, if you need to change it afterwards.
 
