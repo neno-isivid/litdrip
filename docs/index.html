@@ -67,6 +67,18 @@
   .callout li{margin:.3rem 0}
   .callout li b{color:var(--fg)}
   .callout .fine{font-size:.85rem;border-top:1px solid var(--line);padding-top:.8rem;margin-bottom:0}
+  .plain{list-style:none;padding:0;margin:0;font-size:.92rem;color:var(--muted)}
+  .plain{max-width:64ch}
+  .plain li{position:relative;padding-left:1.2rem;margin:.55rem 0}
+  .plain li::before{content:"·";position:absolute;left:.15rem;color:var(--accent);font-weight:700}
+  .plain li b{color:var(--fg)}
+  .steps{margin:.3rem 0 0;padding-left:1.1rem;font-size:.9rem;color:var(--muted)}
+  .steps li{margin:.45rem 0}
+  .steps b{color:var(--fg)}
+  .code{background:var(--card);border:1px solid var(--line);border-radius:12px;
+    padding:16px 18px;overflow-x:auto;font-family:var(--mono);font-size:.82rem;line-height:1.75;color:var(--fg);margin:1.2rem 0 1rem}
+  .code code{background:none;padding:0;font-size:inherit}
+  .fine{font-size:.82rem;color:var(--muted)}
   footer{padding:40px 0 60px;color:var(--muted);font-size:.85rem;display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
   code{font-family:var(--mono);font-size:.88em;background:var(--accent-soft);padding:.1rem .35rem;border-radius:5px}
 </style>
@@ -80,6 +92,7 @@
     <a href="#how">How it works</a>
     <a href="#sources">Sources</a>
     <a href="#installed">What you install</a>
+    <a href="#zotero">Zotero</a>
     <a href="#start">Install</a>
     <a href="https://github.com/neno-isivid/litdrip">GitHub</a>
   </nav>
@@ -206,6 +219,53 @@
     your own API key, or run <code>litdrip fetch</code> and <code>litdrip score</code>
     to rank papers without any model at all.</p>
   </div>
+</section>
+
+
+<section id="zotero">
+  <h2>Optional: Zotero, without the filing</h2>
+  <p class="sub">If you live in Zotero, litdrip can put the paper where you will
+  actually find it — and keep it out of the unsorted pile.</p>
+
+  <ul class="plain">
+    <li>Anything you rate <b>4 or higher</b> is added to your library on the next
+    morning run. Rate it, forget it.</li>
+    <li>Items land in <code>00_want to read</code>, filed into a broad bucket —
+    hydrology, AI/ML, LLMs, interpretability, adjacent, unsorted.</li>
+    <li>A mirrored <code>01_read</code> tree waits for the papers you finish, so
+    the shelf stays tidy when you move them.</li>
+    <li>Tagged automatically: <code>digest</code>, <code>want to read</code>, the
+    primary topic, the journal and the year.</li>
+    <li>Checked against the DOI first, so a second click or a second device never
+    makes a duplicate.</li>
+    <li>The HTML can carry a <code>+ Zotero</code> button on every write-up, which
+    files the paper without leaving the page.</li>
+  </ul>
+
+  <div class="callout">
+    <h3>Four steps</h3>
+    <ol class="steps">
+      <li>Create a key at <a href="https://zotero.org/settings/keys">zotero.org/settings/keys</a>
+      with <b>library read/write</b>; the same page shows your numeric user ID.</li>
+      <li>Add the block below to <code>~/.litdrip/config/settings.local.yaml</code>.</li>
+      <li><code>litdrip zotero --check</code> — creates the two collection trees.</li>
+      <li><code>litdrip zotero-tidy --apply</code> — files anything already in
+      the collection.</li>
+    </ol>
+  </div>
+
+  <pre class="code"><code>zotero:
+  library_id: "1234567"
+  api_key: "your key"
+  collection: "00_want to read"
+  read_collection: "01_read"
+  auto_add_min_relevance: 4
+  button: false          # true puts the key inside the HTML</code></pre>
+
+  <p class="fine">The button is off by default because the API key travels inside the
+  HTML — fine for a private Nextcloud or iCloud folder, not for anything you publish.
+  Regenerating the key invalidates every existing copy. Full details:
+  <a href="https://github.com/neno-isivid/litdrip/blob/main/docs/zotero.md">docs/zotero.md</a>.</p>
 </section>
 
 <section id="start">
