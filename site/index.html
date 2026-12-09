@@ -60,6 +60,13 @@
   th,td{text-align:left;padding:.6rem .4rem;border-bottom:1px solid var(--line);vertical-align:top}
   th{font-size:.75rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:600}
   .quote{border-left:3px solid var(--accent);padding:.2rem 0 .2rem 1rem;color:var(--muted);font-size:.95rem}
+  .callout{margin-top:26px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px 24px}
+  .callout h3{font-family:Georgia,serif;font-weight:600;font-size:1.08rem;margin:0 0 .5rem}
+  .callout p{margin:.4rem 0 .7rem;color:var(--muted);font-size:.94rem}
+  .callout ul{margin:.2rem 0 .8rem;padding-left:1.1rem;color:var(--muted);font-size:.92rem}
+  .callout li{margin:.3rem 0}
+  .callout li b{color:var(--fg)}
+  .callout .fine{font-size:.85rem;border-top:1px solid var(--line);padding-top:.8rem;margin-bottom:0}
   footer{padding:40px 0 60px;color:var(--muted);font-size:.85rem;display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
   code{font-family:var(--mono);font-size:.88em;background:var(--accent-soft);padding:.1rem .35rem;border-radius:5px}
 </style>
@@ -72,6 +79,7 @@
   <nav>
     <a href="#how">How it works</a>
     <a href="#sources">Sources</a>
+    <a href="#installed">What you install</a>
     <a href="#start">Install</a>
     <a href="https://github.com/neno-isivid/litdrip">GitHub</a>
   </nav>
@@ -153,6 +161,51 @@
     <tr><td>journal RSS</td><td>the newest items, a day before they reach OpenAlex</td><td>free</td></tr>
     <tr><td>publisher full text</td><td>real methods and numbers, when open access</td><td>free where available</td></tr>
   </table>
+</section>
+
+
+<section id="installed">
+  <h2>What you install — and what it means</h2>
+  <p class="sub">Three things, and only one of them is unusual. No account, no server,
+  nothing runs in the background except the schedule you may or may not turn on.</p>
+
+  <table>
+    <tr><th>component</th><th>what it is</th><th>needed?</th></tr>
+    <tr><td><b>Python 3.12</b> via uv</td>
+        <td>the runtime; uv also installs litdrip into an isolated environment, so nothing
+        touches your system Python</td><td>yes</td></tr>
+    <tr><td><b>litdrip</b></td>
+        <td>the tool itself — a few thousand lines of Python, one local SQLite file, one
+        folder of digests</td><td>yes</td></tr>
+    <tr><td><b>opencode</b></td>
+        <td>a small open-source CLI that gives litdrip access to language models without
+        you creating and rotating API keys</td><td>for summaries — or bring your own key</td></tr>
+    <tr><td>OpenAlex key</td>
+        <td>raises the free daily request budget from a shared pool to your own</td><td>optional</td></tr>
+    <tr><td>Zotero key</td>
+        <td>pushes papers you rate into your library, in subcollections</td><td>optional</td></tr>
+  </table>
+
+  <div class="callout">
+    <h3>The default model path is opencode</h3>
+    <p>opencode is an open-source coding agent CLI. litdrip uses it in the least
+    surprising way possible: one call per paper, asking for prose, nothing else. It
+    brings its own set of models, including tiers that need no key and no card.</p>
+    <ul>
+      <li><b>Cost</b> — zero on the free tier. A paid tier if you want stronger models;
+      switching is one line in a config file.</li>
+      <li><b>Limits</b> — free models are rate limited and occasionally slow. litdrip
+      retries, falls back, and logs what happened rather than failing the morning.</li>
+      <li><b>Privacy</b> — the paper text goes to the model endpoint opencode routes to.
+      Your database, ratings and digests never leave your machine.</li>
+      <li><b>No lock-in</b> — set <code>llm.provider: openai</code> with any
+      OpenAI-compatible base URL. Point it at a local Ollama and nothing leaves your
+      computer at all.</li>
+    </ul>
+    <p class="fine">Don't want another tool installed? Skip opencode entirely and use
+    your own API key, or run <code>litdrip fetch</code> and <code>litdrip score</code>
+    to rank papers without any model at all.</p>
+  </div>
 </section>
 
 <section id="start">

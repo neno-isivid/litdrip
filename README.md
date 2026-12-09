@@ -103,6 +103,24 @@ silently misses papers. Duplicates are impossible to accumulate because records 
 keyed by DOI, arXiv ID and normalised title, and anything already delivered is
 skipped. Everything is local SQLite in `~/.litdrip/data/`.
 
+## What gets installed
+
+| component | what it is | needed |
+| --- | --- | --- |
+| Python 3.12 via [uv](https://docs.astral.sh/uv/) | runtime; uv installs litdrip in an isolated env, never your system Python | yes |
+| litdrip | the tool, one SQLite file, one folder of digests | yes |
+| [opencode](https://opencode.ai) | small CLI that gives litdrip access to models without you managing API keys | for summaries, or bring your own key |
+| OpenAlex key | raises the free daily request budget | optional |
+| Zotero key | pushes rated papers into your library | optional |
+
+The default model path is opencode: one call per paper, asking for prose and nothing
+else. The free tiers need no key and no card. What that entails — free models are rate
+limited and sometimes slow (the tool retries and falls back), paper text goes to the
+model endpoint opencode routes to, and your database, ratings and digests stay local.
+Set `llm.provider: openai` with any OpenAI-compatible base URL — including a local
+Ollama — to keep everything on your machine. `litdrip fetch` and `litdrip score` rank
+papers with no model at all.
+
 ## How it decides
 
 Ranking is a sum of simple parts, not a black box: keyword hits in the title (weighted
