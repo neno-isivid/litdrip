@@ -1,0 +1,23 @@
+# People you follow. Leave empty to start; add a few once you see who keeps
+# showing up in your digest.
+#
+# Resolve an ID (never guess — check ORCID and affiliation):
+#   curl -s "https://api.openalex.org/authors?search=First%20Last&per-page=5&select=display_name,id,orcid,works_count,last_known_institutions"
+#
+# status: follow      always gets a full write-up, small ranking boost
+#         watch       normal treatment
+#         downweight  shown less, never hidden
+#
+# authors:
+#   - name: Jane Doe
+#     openalex_id: A1234567890
+#     orcid: 0000-0002-0000-0000
+#     arxiv: "au:Doe"          # surname only; arXiv returns nothing for au:Doe_J
+#     status: follow
+#     lab: ""
+#     note: ""
+
+authors: []
+
+# Labs or groups promoted from co-author clusters by the weekly check-in.
+labs: []

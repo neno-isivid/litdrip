@@ -1,0 +1,79 @@
+# Core knobs for the daily digest.
+
+# How far back to look, in days. Papers published inside this window are eligible.
+window_days: 5
+
+# Your local timezone, used when stamping digests.
+timezone: UTC   # e.g. Europe/Berlin, America/New_York
+
+# How many papers get the full write-up vs a one-line mention.
+max_deep: 10
+max_headlines: 25
+
+# Never pad the deep list with noise: below this score the digest is just shorter.
+min_deep_score: 1.15
+min_headline_score: 0.85
+
+# General LLM news is broad; cap how many one-liners it can contribute.
+max_news: 8
+
+# Never let the doc get absurd if a journal dumps a special issue.
+hard_cap_candidates: 400
+
+# Followed-author papers skip the tier cut. Set false if they start to swamp things.
+author_always_deep: true
+
+# Stretch picks (deliberately adjacent fields) on these weekdays: Mon=0 ... Sun=6.
+stretch_days: [0, 2, 4]
+stretch_per_day: 1
+
+# Where digests are written. sync_dir is mirrored after every run; leave empty to skip.
+out_dir: out
+
+# Markdown archive lives in this subfolder of out/ and of sync_dir; the HTML and
+# index stay at the top level. One file per date, overwritten on re-render.
+digest_subdir: digests
+sync_dir: ""            # personal paths belong in config/settings.local.yaml
+
+# Summariser. With the opencode provider this is an opencode model id and needs no key.
+# With the openai provider it is any model name the endpoint serves (gpt-4o-mini, llama3.1, ...).
+model: opencode/deepseek-v4.1-flash-free
+model_fallback: opencode/deepseek-v4.1-flash-free
+
+# llm:
+#   provider: auto            # auto | opencode | openai
+#   base_url: "https://api.openai.com/v1"   # or http://localhost:11434/v1 for Ollama
+#   api_key: ""               # or export OPENAI_API_KEY
+llm_timeout_seconds: 420
+llm_concurrency: 5
+
+# Full-text extraction only runs for papers getting the deep write-up.
+fulltext: true
+fulltext_max_chars: 50000
+
+# OpenAlex polite pool. Put your key here or in OPENALEX_API_KEY.
+openalex_api_key: ""   # put secrets in config/settings.local.yaml
+contact_email: ""
+
+# Zotero (fill in config/settings.local.yaml, keys must stay out of git):
+# zotero:
+#   library_id: "1234567"          # zotero.org/settings/keys
+#   library_type: user
+#   api_key: "..."
+#   collection: "00_want to read"
+#   auto_add_min_relevance: 4      # papers you rate this or higher are pushed by the morning run
+#   upload_pdf: false              # true uses your Zotero storage quota
+#   watch_dir: "~/Downloads"       # PDFs saved here are matched and attached
+#   extra_tags: []
+#   buckets:                       # subcollections under the main one
+#     "Hydrology modelling": [hydro-modelling]
+#     "AI & deep learning for hydrology": [ai-hydro, dl-hydro]
+#     "LLMs & agents": [llm-hydro, llm-news]
+#     "Interpretability": [interp]
+#     "Adjacent fields": [extreme-stats, causal, geo-foundation, uncertainty]
+#   default_bucket: "Unsorted"
+#   read_collection: "01_read"     # parallel tree for papers you have finished
+
+# Requests
+http_timeout_seconds: 40
+user_agent: "wtrt/0.1 (personal research digest)"

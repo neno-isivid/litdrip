@@ -1,0 +1,12 @@
+.venv/
+data/
+logs/
+out/
+__pycache__/
+*.pyc
+.DS_Store
+config/settings.local.yaml
+
+# local dev home
+.dev-home/
+examples/*/out/

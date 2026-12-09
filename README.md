@@ -1,0 +1,152 @@
+# litdrip
+
+**A daily drip of new papers in your field.** It reads what was published in the last
+five days, ranks it against what you actually read, writes a short gist and two
+paragraphs per paper, and drops the result as a dated HTML page and markdown file in
+a folder your phone already syncs.
+
+No account, no dashboard, no feed to check. One file a day, with the links.
+
+```mermaid
+flowchart LR
+  A[OpenAlex<br/>journals · authors · keyword search] --> D[dedupe<br/>DOI · arXiv ID · title]
+  B[arXiv<br/>preprints] --> D
+  C[journal RSS<br/>freshness] --> D
+  D --> E[rank<br/>topics · venue · authors · recency<br/>your past ratings]
+  E --> F[full text<br/>open access only]
+  F --> G[summarise<br/>gist · what they did · what is new]
+  G --> H[YYYY-MM-DD.html<br/>YYYY-MM-DD.md]
+  H --> I[your ratings]
+  I --> E
+```
+
+## What a day looks like
+
+```
+# What to read — Tue 8 Dec 2026
+
+## 1. National-scale autocalibration of a physically-based hydrological model
+
+`HESS` · 7 Dec · J. Smith, A. Meyer et al. · ✨ new to you · 📄 full text
+
+**Gist**
+- Calibrates a distributed model at 3,400 gauges with a differentiable loss.
+- Matches LSTM regionalisation while keeping interpretable parameters.
+- Single country, no cross-domain transfer test.
+
+**What they did**
+200–300 words on data, method, baselines and the headline numbers, taken from
+the paper itself rather than the abstract.
+
+**What is actually new**
+What this adds relative to prior work and what it does not establish. No advice,
+no verdict on whether you should read it — that is your call.
+
+Relevance  [ ]1  [ ]2  [ ]3  [ ]4  [ ]5     Interest  [ ]1  [ ]2  [ ]3  [ ]4  [ ]5
+```
+
+Plus one deliberate branch-out pick a few days a week (something outside your usual
+reading) and a list of one-line mentions for everything else that scored well.
+
+## Quick start
+
+Requires Python 3.12 and [uv](https://docs.astral.sh/uv/). Nothing else — no API key
+is needed to try it.
+
+```bash
+git clone https://github.com/neno-isivid/litdrip.git
+cd litdrip
+uv venv --python 3.12 .venv
+uv pip install -e .
+.venv/bin/litdrip doctor
+```
+
+`doctor` creates `~/.litdrip/` with default configuration, checks OpenAlex, and tells
+you what is missing. Then edit five files in `~/.litdrip/config/`:
+
+| file | what it controls |
+| --- | --- |
+| `profile.md` | your field, what you know, what counts as novel |
+| `topics.yaml` | keywords, search queries, topic weights |
+| `journals.yaml` | journals, their ISSNs, weights |
+| `authors.yaml` | people you follow (optional) |
+| `settings.yaml` | window, counts, timezone, model, schedule |
+
+and run:
+
+```bash
+.venv/bin/litdrip run
+```
+
+The digest lands in `~/.litdrip/out/`, and in your synced folder if you set one.
+Prefer to let an agent do the setup? Point it at [AGENTS.md](AGENTS.md).
+
+## Where papers come from
+
+| source | what it contributes | notes |
+| --- | --- | --- |
+| [OpenAlex](https://openalex.org) | journals by ISSN, followed authors, keyword search across all publishers | free; an API key raises your daily budget |
+| [arXiv](https://arxiv.org) | preprints in your topics and by your authors | no key, no cost |
+| journal RSS | the newest items, a day or two before they reach OpenAlex | per-journal, optional |
+| publisher full text | the actual methods and numbers, when open access | natives for HESS/Copernicus, arXiv, PLOS, eLife |
+
+A five-day window is deliberate: indexing lags publication, and a one-day window
+silently misses papers. Duplicates are impossible to accumulate because records are
+keyed by DOI, arXiv ID and normalised title, and anything already delivered is
+skipped. Everything is local SQLite in `~/.litdrip/data/`.
+
+## How it decides
+
+Ranking is a sum of simple parts, not a black box: keyword hits in the title (weighted
+3×) and abstract, a small journal weight, a followed-author boost, recency, and
+multipliers learned from your own ratings. Papers from tiny or unknown venues are cut
+hard, which is what keeps predatory journals and repository deposits out.
+
+Novelty is TF-IDF distance to the nearest paper you have already been shown; it drives
+the ✨ badge and the branch-out picks. Ratings live in the markdown as ticked numbers
+and are read back at the start of every run, so the digest drifts towards what you
+actually open.
+
+Nothing is a language-model guess except the three paragraphs of prose — and those
+are written only from the paper's own text, with numbers quoted, never invented.
+
+## Daily or manual
+
+It does **not** have to run on a schedule. `litdrip run` is a single command you can
+use whenever you want a digest; `litdrip write --limit 3` makes a short one.
+
+If you do want it automatic:
+
+```bash
+litdrip install-scheduler --hour 6 --minute 30
+```
+
+macOS writes a launchd job, Windows a Task Scheduler task, Linux prints the crontab
+line. The job catches up when the machine wakes if it was asleep.
+
+## Optional: Zotero
+
+Papers you rate 4 or higher can go straight into a Zotero collection, filed into broad
+subcollections, and the HTML gets a `+ Zotero` button that posts the DOI-level item
+without leaving the page. It is off by default because the button embeds your API key
+in the HTML — the digest folder must stay private. See `docs/zotero.md`.
+
+## Cost and privacy
+
+OpenAlex, arXiv and RSS are free. Summaries need a model: the default is a free
+open-models tier through [opencode](https://opencode.ai), and you can point it at any
+OpenAI-compatible endpoint instead, including a local Ollama, in which case nothing
+leaves your machine. A ten-paper digest is a few tens of thousands of tokens.
+
+What leaves your computer: the queries sent to OpenAlex/arXiv, the paper text sent to
+whichever model you chose, and nothing else. No telemetry, no account, no analytics.
+
+## Status
+
+Early, but used daily. The parts that exist work; the guided `litdrip setup` wizard
+and a proper docs site are the next milestone. Issues and pull requests welcome — see
+[CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Licence
+
+MIT. See [LICENSE](LICENSE).

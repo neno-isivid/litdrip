@@ -1,0 +1,222 @@
+# What you want to see. Order sets nothing; weight does.
+# keywords: matched against title (worth more) and abstract.
+# openalex: title+abstract search queries, one request each.
+# arxiv: raw arXiv API search_query fragments.
+
+# Topics that would otherwise match any AI paper must also mention the domain.
+domain_terms: &domain_terms
+  - water
+  - hydrolog
+  - streamflow
+  - catchment
+  - runoff
+  - rainfall
+  - precipitation
+  - flood
+  - drought
+  - groundwater
+  - reservoir
+  - soil moisture
+  - evapotranspiration
+  - river
+  - basin
+  - watershed
+  - snow
+  - glacier
+  - earth system
+  - geoscience
+  - land surface
+  - climat
+
+topics:
+  - id: hydro-modelling
+    label: Hydrological modelling
+    weight: 1.0
+    keywords:
+      - hydrological model
+      - hydrologic model
+      - catchment
+      - rainfall-runoff
+      - rainfall runoff
+      - conceptual model
+      - model structure
+      - parameter estimation
+      - calibration
+      - streamflow simulation
+      - regionalization
+      - regionalisation
+      - snowmelt model
+      - groundwater model
+      - land surface model
+      - streamflow
+      - runoff
+      - water balance model
+      - flood forecasting
+      - flood
+      - drought
+      - precipitation
+      - evapotranspiration
+      - water resources
+    openalex:
+      - hydrological model structure
+      - rainfall-runoff model calibration
+      - catchment model parameter estimation
+    arxiv: []
+
+  - id: ai-hydro
+    label: AI in hydrological modelling
+    weight: 1.15
+    require_any: *domain_terms
+    keywords:
+      - machine learning
+      - deep learning
+      - neural network
+      - data-driven
+      - ai model
+      - artificial intelligence
+      - gradient boosting
+      - random forest
+      - surrogate model
+      - emulator
+    openalex:
+      - machine learning streamflow prediction
+      - deep learning hydrological modelling
+      - neural network rainfall runoff
+    arxiv: []
+
+  - id: dl-hydro
+    label: LSTMs and further deep learning in hydrology
+    weight: 1.3
+    require_any: *domain_terms
+    keywords:
+      - lstm
+      - long short-term memory
+      - transformer
+      - gru
+      - sequence-to-sequence
+      - neural ode
+      - differentiable
+      - graph neural network
+      - convolutional
+      - attention
+      - foundation model
+      - encoder-decoder
+      - state space model
+      - mamba
+      - karst
+      - hybrid model
+    openalex:
+      - LSTM streamflow
+      - differentiable hydrological model
+      - neural ODE hydrology
+      - foundation model hydrology
+      - transformer streamflow forecasting
+    arxiv:
+      - 'abs:"streamflow" AND abs:"neural network"'
+      - 'abs:hydrolog* AND abs:"deep learning"'
+
+  - id: llm-hydro
+    label: LLMs in hydrology and geoscience
+    weight: 1.2
+    require_any: *domain_terms
+    keywords:
+      - large language model
+      - language model
+      - llm
+      - gpt
+      - chatgpt
+      - retrieval-augmented
+      - agent
+      - copilot
+      - foundation model for science
+      - vision-language
+    openalex:
+      - large language model hydrology
+      - LLM geoscience
+      - language model water resources
+    arxiv:
+      - 'abs:hydrolog* AND abs:"language model"'
+      - 'abs:"water" AND abs:"large language model"'
+
+  - id: llm-news
+    label: General LLM news (high level)
+    weight: 0.55
+    keywords:
+      - language model
+      - llm
+      - frontier model
+      - benchmark
+      - scaling
+      - post-training
+      - rlhf
+      - reasoning model
+      - evaluation
+    openalex: []
+    arxiv:
+      - 'cat:cs.CL AND abs:"language model"'
+    news_section: true
+
+  - id: interp
+    label: LLM mechanistic interpretability
+    weight: 1.1
+    keywords:
+      - interpretability
+      - mechanistic
+      - sparse autoencoder
+      - superposition
+      - feature steering
+      - circuit
+      - probing
+      - activation
+      - attention head
+      - activation patching
+      - monosemantic
+      - dictionary learning
+      - chain-of-thought faithfulness
+    openalex:
+      - mechanistic interpretability language model
+      - sparse autoencoder language model features
+    arxiv:
+      - 'abs:"mechanistic interpretability"'
+      - 'abs:"sparse autoencoder" AND abs:"language model"'
+      - 'abs:interpretability AND abs:"language model"'
+
+# Deliberately adjacent: these only ever produce stretch picks, so you get
+# one paper a day that you would not have searched for yourself.
+stretch:
+  - id: extreme-stats
+    label: Extreme value statistics
+    keywords:
+      - extreme value
+      - return period
+      - extreme precipitation
+      - compound event
+      - non-stationary frequency
+      - tail dependence
+  - id: causal
+    label: Causal inference for environmental data
+    require_any: *domain_terms
+    keywords:
+      - causal inference
+      - causal discovery
+      - counterfactual
+      - instrumental variable
+      - difference-in-differences
+  - id: geo-foundation
+    label: Foundation models for geoscience
+    keywords:
+      - earth observation foundation model
+      - remote sensing foundation model
+      - weather foundation model
+      - graphcast
+      - pangu
+      - climate emulator
+  - id: uncertainty
+    label: Uncertainty quantification and probabilistic ML
+    require_any: *domain_terms
+    keywords:
+      - conformal prediction
+      - bayesian neural network
+      - uncertainty quantification
+      - probabilistic forecast
+      - ensemble spread

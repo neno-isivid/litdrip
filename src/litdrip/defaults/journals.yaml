@@ -1,0 +1,62 @@
+# Journals to watch. weight nudges ranking; oa means full text is usually reachable.
+journals:
+  - name: Hydrology and Earth System Sciences
+    issn: ["1027-5606", "1607-7938"]
+    short: HESS
+    weight: 1.0
+    oa: true
+    rss: https://hess.copernicus.org/xml/rss2_0.xml
+
+  - name: Hydrology and Earth System Sciences Discussions
+    issn: ["1812-2116"]
+    short: HESSD
+    weight: 0.7
+    oa: true
+
+  - name: Water Resources Research
+    issn: ["0043-1397", "1944-7973"]
+    short: WRR
+    weight: 1.0
+    oa: false
+
+  - name: Journal of Hydrology
+    issn: ["0022-1694", "1879-2707"]
+    short: J Hydrol
+    weight: 0.9
+    oa: false
+
+  - name: Hydrology Research
+    issn: ["0029-1277", "1996-9694", "1998-9563"]
+    short: Hydrol Res
+    weight: 0.6
+    oa: true
+
+  - name: Environmental Modelling & Software
+    issn: ["1364-8152", "1873-6726"]
+    short: EMS
+    weight: 0.95
+    oa: false
+
+  - name: Nature Water
+    issn: ["2731-6084"]
+    short: Nat Water
+    weight: 1.1
+    oa: false
+
+  - name: Environmental Research Letters
+    issn: ["1748-9326"]
+    short: ERL
+    weight: 0.8
+    oa: true
+
+  - name: Journal of Advances in Modeling Earth Systems
+    issn: ["1942-2466"]
+    short: JAMES
+    weight: 0.8
+    oa: true
+
+  - name: Hydrology Research Letters
+    issn: ["2694-1978"]
+    short: HRL
+    weight: 0.9
+    oa: false
