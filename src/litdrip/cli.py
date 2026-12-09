@@ -457,6 +457,9 @@ def cmd_write(args) -> int:
     conn = db.connect()
     result = build_day(conn, cfg, limit=args.limit, summarize=not args.no_summarize)
     print(f"deep {result['deep']} · stretch {result['stretch']} · headlines {result['headline']}")
+    if not result["deep"] and not result["headline"]:
+        print("Nothing matched. Check the keywords with `litdrip score`, or widen them with "
+              "`litdrip setup --add`.")
     if result.get("path"):
         print(result["path"])
     return 0
