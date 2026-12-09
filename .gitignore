@@ -10,3 +10,5 @@ config/settings.local.yaml
 # local dev home
 .dev-home/
 examples/*/out/
+.ruff_cache/
+.pytest_cache/
