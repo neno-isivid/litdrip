@@ -42,7 +42,7 @@ def safe_url(url: str) -> bool:
     return True
 
 
-def _download(client: httpx.Client, url: str) -> bytes | None:
+def _download(client: httpx.Client, url: str) -> tuple[bytes, str] | None:
     if not safe_url(url):
         log.warning("refusing to fetch a non-public url: %s", url[:120])
         return None
@@ -56,6 +56,7 @@ def _download(client: httpx.Client, url: str) -> bytes | None:
             if declared > MAX_BYTES:
                 log.warning("refusing %s bytes from %s", declared, url[:100])
                 return None
+            ctype = resp.headers.get("content-type", "")
             chunks: list[bytes] = []
             total = 0
             for chunk in resp.iter_bytes():
@@ -64,7 +65,7 @@ def _download(client: httpx.Client, url: str) -> bytes | None:
                     log.warning("download exceeded %s bytes, truncated: %s", MAX_BYTES, url[:100])
                     return None
                 chunks.append(chunk)
-            return b"".join(chunks)
+            return b"".join(chunks), ctype
     except Exception as exc:
         log.debug("fulltext fetch failed %s: %s", url, exc)
         return None
@@ -129,10 +130,11 @@ def fetch_fulltext(paper: dict, settings, client: httpx.Client) -> tuple[str, st
         candidates.append((url, "html"))
 
     for target, kind in candidates:
-        content = _download(client, target)
-        if content is None:
+        downloaded = _download(client, target)
+        if downloaded is None:
             continue
-        if kind == "pdf" or target.lower().endswith(".pdf"):
+        content, ctype = downloaded
+        if kind == "pdf" or target.lower().endswith(".pdf") or "pdf" in ctype:
             text = _pdf_text(content)
         else:
             text = _html_text(content)
