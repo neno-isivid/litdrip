@@ -2,11 +2,9 @@ from __future__ import annotations
 
 import html
 import re
-from datetime import date, datetime
-from pathlib import Path
+from datetime import date
 
 from .summarize import _clean
-from .util import read_time_words
 
 RATING_BLOCK = "Relevance  [ ]1  [ ]2  [ ]3  [ ]4  [ ]5     Interest  [ ]1  [ ]2  [ ]3  [ ]4  [ ]5"
 
@@ -291,7 +289,7 @@ def render_html(md_text: str, title: str, nav: str = "", zotero: dict | None = N
                 return f'<div class="zot" data-paper="{html.escape(pid)}"></div>'
             return ""
 
-        text = re.sub(r"<!--\s*litdrip:(\S+?)\s*-->", mount, text)
+        text = re.sub(r"<!--\s*(?:wtrt|litdrip):(\S+?)\s*-->", mount, text)
 
     body = md.markdown(text, extensions=["extra", "sane_lists"])
     script = ZOT_JS.format(payload=json.dumps(payload)) if payload else ""

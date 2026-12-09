@@ -50,6 +50,8 @@ Fastest path, and what you should use unless the user wants to tune details:
 .venv/bin/litdrip setup --answers answers.yaml --force --skip-preview
 ```
 
+Later additions use the same answers file with `--add`, which appends instead of replacing.
+
 `answers.yaml` takes: `field`, `keywords` (comma string or list), `journals` (names),
 `authors` (names), `provider` (`opencode` or `openai`), `model`, `base_url`, `api_key`,
 `timezone`, `sync_dir`, `openalex_api_key`.

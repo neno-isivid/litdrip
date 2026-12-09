@@ -68,7 +68,9 @@ uv pip install -e .
 ```
 
 It asks what you work on, resolves your journals to ISSNs, offers a model, and shows a
-live preview of ten recent papers before it writes anything. Say yes and you are done:
+live preview of ten recent papers before it writes anything. Run it again later with
+`litdrip setup --add` to add authors, journals or keywords: it reads the existing config
+and appends only what is new, leaving everything else untouched. Say yes and you are done:
 
 ```bash
 .venv/bin/litdrip run

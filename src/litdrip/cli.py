@@ -10,7 +10,7 @@ import subprocess
 import sys
 import time
 from concurrent.futures import ThreadPoolExecutor
-from datetime import date, datetime, timedelta
+from datetime import date, timedelta
 from pathlib import Path
 
 from . import db, ratings, render
@@ -21,12 +21,11 @@ from .sources import _client, fetch_arxiv, fetch_openalex, fetch_rss, normalize_
 from .summarize import summarize_all, summarize_deep, summarize_headlines
 from .util import (
     HOME,
-    ensure_home,
     LOG_DIR,
     ROOT,
     authors_config,
-    clean_title,
     date_range_days,
+    ensure_home,
     journals_config,
     log,
     now_iso,
@@ -34,8 +33,6 @@ from .util import (
     read_time_words,
     settings,
     setup_logging,
-    slug,
-    title_key,
     title_sig,
     today,
     topics_config,
@@ -95,7 +92,6 @@ def fetch_sources(conn, cfg) -> dict:
 
         arxiv_papers = fetch_arxiv(client, cfg, arxiv_queries, start, end)
         # author queries: surname search is noisy, so keep only real surname hits
-        followed_surnames = [a["name"].split()[-1].lower() for a in authors if a.get("name")]
         for author in authors:
             query = author.get("arxiv")
             if not query:
@@ -614,7 +610,6 @@ def cmd_run(args) -> int:
 
 
 def cmd_stats(args) -> int:
-    cfg = settings()
     conn = db.connect()
     papers = conn.execute("SELECT COUNT(*) c FROM papers").fetchone()["c"]
     delivered = conn.execute(
@@ -795,7 +790,7 @@ def _number_map(day: date, cfg) -> tuple[dict[int, str], Path | None]:
     if not path.exists():
         return {}, None
     text = path.read_text(encoding="utf-8")
-    blocks = re.split(r"<!--\s*litdrip:(\S+?)\s*-->", text)
+    blocks = re.split(r"<!--\s*(?:wtrt|litdrip):(\S+?)\s*-->", text)
     mapping: dict[int, str] = {}
     for i in range(1, len(blocks) - 1, 2):
         pid, block = blocks[i], blocks[i + 1]
@@ -847,7 +842,7 @@ def cmd_expand(args) -> int:
         return 1
     text = digests[0].read_text(encoding="utf-8")
     number_to_id: dict[int, str] = {}
-    blocks = re.split(r"<!--\s*litdrip:(\S+?)\s*-->", text)
+    blocks = re.split(r"<!--\s*(?:wtrt|litdrip):(\S+?)\s*-->", text)
     for i in range(1, len(blocks) - 1, 2):
         pid, block = blocks[i], blocks[i + 1]
         match = re.search(r"^##\s+(\d+)\.", block, re.M) or re.search(r"^(\d+)\.\s", block, re.M)
@@ -1002,7 +997,6 @@ def cmd_uninstall_scheduler(args) -> int:
 
 
 def cmd_install_launchd(args) -> int:
-    cfg = settings()
     agents = Path.home() / "Library" / "LaunchAgents"
     agents.mkdir(parents=True, exist_ok=True)
     plist_path = agents / f"{PLIST_LABEL}.plist"
@@ -1049,7 +1043,7 @@ def cmd_list(args) -> int:
         print("no digests yet")
         return 1
     text = digests[0].read_text(encoding="utf-8")
-    blocks = re.split(r"<!--\s*litdrip:(\S+?)\s*-->", text)
+    blocks = re.split(r"<!--\s*(?:wtrt|litdrip):(\S+?)\s*-->", text)
     for i in range(1, len(blocks) - 1, 2):
         block = blocks[i + 1]
         match = re.search(r"^##\s+(\d+)\.\s+(.+)$", block, re.M)
@@ -1070,6 +1064,7 @@ def main(argv: list[str] | None = None) -> int:
     p = sub.add_parser("setup", help="guided first-run configuration")
     p.add_argument("--answers", default=None, help="YAML file with the answers, for scripted setup")
     p.add_argument("--force", action="store_true", help="replace an existing config without asking")
+    p.add_argument("--add", action="store_true", help="add authors, journals or keywords to the existing config")
     p.add_argument("--skip-preview", action="store_true", help="do not fetch a preview")
     p.set_defaults(func=cmd_setup)
 

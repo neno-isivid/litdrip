@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import os
 import time
-from datetime import date, datetime
+from datetime import date
 from typing import Iterable
 
 import feedparser
@@ -13,7 +13,6 @@ from .util import (
     clean_title,
     cut,
     log,
-    norm_title,
     strip_html,
     title_key,
 )

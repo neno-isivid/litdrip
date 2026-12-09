@@ -6,7 +6,7 @@ from pathlib import Path
 from .db import clear_rating, upsert_rating
 from .util import log
 
-MARKER = re.compile(r"<!--\s*litdrip:(\S+?)\s*-->")
+MARKER = re.compile(r"<!--\s*(?:wtrt|litdrip):(\S+?)\s*-->")
 TICK = re.compile(r"\[[xX]\]\s*(\d)")
 
 
@@ -20,10 +20,7 @@ def _axis(segment: str) -> int | None:
 
 
 def _axes(block: str) -> tuple[int | None, int | None]:
-    lines = [
-        line for line in block.splitlines()
-        if "Relevance" in line and "Interest" in line and ("[ ]" in line or "[x]" in line.lower())
-    ]
+    lines = [line for line in block.splitlines() if "Relevance" in line and "Interest" in line]
     if not lines:
         return None, None
     line = lines[-1]
@@ -37,7 +34,7 @@ def parse_file(path: Path) -> list[tuple[str, int | None, int | None]]:
         try:
             text = path.read_text(encoding="utf-8", errors="ignore")
             break
-        except OSError as exc:
+        except OSError:
             if attempt == 2:
                 raise
             import time

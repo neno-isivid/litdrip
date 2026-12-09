@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import json
 import shutil
 import sys
 from datetime import datetime
@@ -9,7 +8,7 @@ from pathlib import Path
 import httpx
 import yaml
 
-from .util import CONFIG_DIR, HOME, ensure_home, log
+from .util import CONFIG_DIR, ensure_home, log
 
 OPENALEX = "https://api.openalex.org"
 
@@ -185,6 +184,82 @@ def _write_yaml(path: Path, data: dict) -> None:
     path.write_text(yaml.safe_dump(data, sort_keys=False, allow_unicode=True), encoding="utf-8")
 
 
+def _read_yaml(path: Path, default: dict) -> dict:
+    if not path.exists():
+        return default
+    data = yaml.safe_load(path.read_text(encoding="utf-8"))
+    return data if isinstance(data, dict) else default
+
+
+def extend_interests(new_keywords: list[str], new_journals: list[dict],
+                     new_authors: list[dict]) -> dict:
+    """Merge additions into the existing config without disturbing anything else."""
+    topics_path = CONFIG_DIR / "topics.yaml"
+    journals_path = CONFIG_DIR / "journals.yaml"
+    authors_path = CONFIG_DIR / "authors.yaml"
+
+    topics = _read_yaml(topics_path, {"topics": [], "stretch": []})
+    topic_list = topics.get("topics") or []
+    if not topic_list:
+        topic_list = [{"id": "main", "label": "Main topic", "weight": 1.1,
+                       "keywords": [], "openalex": [], "arxiv": []}]
+        topics["topics"] = topic_list
+    main = next((t for t in topic_list if t.get("id") == "main"), topic_list[0])
+    keywords = list(main.get("keywords") or [])
+    known = {k.lower() for k in keywords}
+    added_keywords = []
+    for kw in new_keywords:
+        if kw and kw.lower() not in known:
+            keywords.append(kw)
+            known.add(kw.lower())
+            added_keywords.append(kw)
+    main["keywords"] = keywords
+    searches = list(main.get("openalex") or [])
+    known_search = {k.lower() for k in searches}
+    for kw in added_keywords:
+        if kw.lower() not in known_search:
+            searches.append(kw)
+            known_search.add(kw.lower())
+    main["openalex"] = searches[:12]
+    _write_yaml(topics_path, topics)
+
+    journals = _read_yaml(journals_path, {"journals": []})
+    existing = journals.get("journals") or []
+    have_issn = {str(i) for j in existing for i in (j.get("issn") or [])}
+    have_name = {(j.get("name") or "").lower() for j in existing}
+    added_journals = []
+    for journal in new_journals:
+        if not journal:
+            continue
+        if journal["name"].lower() in have_name or set(map(str, journal["issn"])) & have_issn:
+            continue
+        existing.append(journal)
+        have_issn.update(map(str, journal["issn"]))
+        have_name.add(journal["name"].lower())
+        added_journals.append(journal["name"])
+    journals["journals"] = existing
+    _write_yaml(journals_path, journals)
+
+    authors = _read_yaml(authors_path, {"authors": [], "labs": []})
+    existing_authors = authors.get("authors") or []
+    have_ids = {a.get("openalex_id") for a in existing_authors}
+    have_names = {(a.get("name") or "").lower() for a in existing_authors}
+    added_authors = []
+    for author in new_authors:
+        if not author:
+            continue
+        if author.get("openalex_id") in have_ids or author["name"].lower() in have_names:
+            continue
+        existing_authors.append(author)
+        have_ids.add(author.get("openalex_id"))
+        have_names.add(author["name"].lower())
+        added_authors.append(author["name"])
+    authors["authors"] = existing_authors
+    _write_yaml(authors_path, authors)
+
+    return {"keywords": added_keywords, "journals": added_journals, "authors": added_authors}
+
+
 # ------------------------------------------------------------------ setup
 
 
@@ -203,10 +278,22 @@ def run_setup(args) -> int:
     config_path = CONFIG_DIR / "settings.yaml"
     current = yaml.safe_load(config_path.read_text(encoding="utf-8")) if config_path.exists() else {}
     customised = _is_customised()
-    if customised and interactive and not args.force:
-        if not _ask_yes("A config already exists. Replace it?", default=False):
-            print("Nothing changed.")
-            return 0
+    if customised and not args.force:
+        if args.add:
+            return _run_add(args, interactive)
+        if interactive:
+            print("\nA config already exists. What would you like to do?")
+            print("  1) add authors, journals or keywords")
+            print("  2) start over")
+            print("  3) exit")
+            choice = _ask("choose 1-3", default="1")
+            if choice.startswith("3"):
+                print("Nothing changed.")
+                return 0
+            if choice.startswith("1"):
+                return _run_add(args, interactive)
+        else:
+            return _run_add(args, interactive)
 
     field = answers.get("field") or (_ask("What do you work on? One sentence", required=True) if interactive else "")
     keyword_text = answers.get("keywords") or (
@@ -395,3 +482,68 @@ def _preview(interactive: bool) -> bool:
     if not interactive:
         return True
     return _ask_yes("\nDoes that look like your field?", default=True)
+
+
+def _run_add(args, interactive: bool) -> int:
+    answers = {}
+    if args.answers:
+        answers = yaml.safe_load(Path(args.answers).read_text(encoding="utf-8")) or {}
+    if not interactive and not args.answers:
+        print("No terminal to ask questions in. Pass --answers answers.yaml.")
+        return 1
+
+    print("\nAdding to the existing config. Press enter to skip any question.")
+    keyword_text = answers.get("keywords")
+    if keyword_text is None and interactive:
+        keyword_text = _ask("New keywords, comma separated")
+    new_keywords = [k.strip() for k in str(keyword_text or "").replace(";", ",").split(",") if k.strip()]
+
+    journal_names = answers.get("journals")
+    if journal_names is None and interactive:
+        journal_names = []
+        while True:
+            name = _ask("New journal (blank to finish)")
+            if not name:
+                break
+            journal_names.append(name)
+
+    author_names = answers.get("authors")
+    if author_names is None and interactive:
+        author_names = []
+        while True:
+            name = _ask("Author to follow (blank to finish)")
+            if not name:
+                break
+            author_names.append(name)
+
+    new_journals = []
+    new_authors = []
+    with httpx.Client(timeout=30) as client:
+        for name in journal_names or []:
+            if isinstance(name, dict):
+                new_journals.append(name)
+                continue
+            journal = _resolve_journal(client, name)
+            if journal:
+                new_journals.append(journal)
+                print(f"  journal: {journal['name']}")
+            else:
+                print(f"  could not resolve {name}, skipped")
+        for name in author_names or []:
+            if isinstance(name, dict):
+                new_authors.append(name)
+                continue
+            author = _resolve_author(client, name)
+            if author:
+                new_authors.append(author)
+
+    added = extend_interests(new_keywords, new_journals, new_authors)
+    if not any(added.values()):
+        print("\nNothing new to add — the config already had all of that.")
+        return 0
+    print("\nadded:")
+    for label, items in added.items():
+        if items:
+            print(f"  {label}: {', '.join(items)}")
+    print("\nExisting entries were left alone. `litdrip run` uses them next time.")
+    return 0

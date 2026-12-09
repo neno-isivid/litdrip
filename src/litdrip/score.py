@@ -50,6 +50,7 @@ def score_papers(rows, topics, stretch, journal_cfg, author_cfg, topic_affinity,
             journal_by_key[j["name"].lower()] = j
 
     followed = [a for a in author_cfg if (a.get("status") or "follow") != "downweight"]
+    news_ids = {t["id"] for t in topics if t.get("news_section")} or {"llm-news"}
 
     scored: list[dict] = []
     for row in rows:
@@ -134,7 +135,7 @@ def score_papers(rows, topics, stretch, journal_cfg, author_cfg, topic_affinity,
         if not journal and not paper.get("trusted"):
             score *= 0.45
 
-        news_only = bool(topic_ids) and set(topic_ids) <= {"llm-news"}
+        news_only = bool(topic_ids) and set(topic_ids) <= news_ids
 
         paper.update({
             "score": round(score, 4),

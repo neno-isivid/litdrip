@@ -1,8 +1,6 @@
 from __future__ import annotations
 
-import json
 import re
-from datetime import date
 from pathlib import Path
 
 from . import db
@@ -403,7 +401,6 @@ def _attach(zot, conn, paper, parent_key: str, cfg) -> None:
     try:
         import httpx
 
-        from .util import cut
 
         url = paper.get("pdf_url")
         if not url:
