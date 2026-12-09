@@ -42,7 +42,19 @@ Collect, in one message:
 5. Their timezone.
 6. Which LLM path from step 0 they want.
 
-## 3. Replace the config
+## 3. Configure
+
+Fastest path, and what you should use unless the user wants to tune details:
+
+```bash
+.venv/bin/litdrip setup --answers answers.yaml --force --skip-preview
+```
+
+`answers.yaml` takes: `field`, `keywords` (comma string or list), `journals` (names),
+`authors` (names), `provider` (`opencode` or `openai`), `model`, `base_url`, `api_key`,
+`timezone`, `sync_dir`, `openalex_api_key`.
+
+Everything below is what the wizard writes, if you need to change it afterwards.
 
 Rewrite these files; they ship with the author's own choices.
 

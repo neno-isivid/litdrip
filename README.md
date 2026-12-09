@@ -61,8 +61,20 @@ uv pip install -e .
 .venv/bin/litdrip doctor
 ```
 
-`doctor` creates `~/.litdrip/` with default configuration, checks OpenAlex, and tells
-you what is missing. Then edit five files in `~/.litdrip/config/`:
+`doctor` creates `~/.litdrip/` with default configuration and checks the plumbing. Then:
+
+```bash
+.venv/bin/litdrip setup
+```
+
+It asks what you work on, resolves your journals to ISSNs, offers a model, and shows a
+live preview of ten recent papers before it writes anything. Say yes and you are done:
+
+```bash
+.venv/bin/litdrip run
+```
+
+Prefer editing files by hand? They are the five in `~/.litdrip/config/`:
 
 | file | what it controls |
 | --- | --- |
@@ -71,12 +83,6 @@ you what is missing. Then edit five files in `~/.litdrip/config/`:
 | `journals.yaml` | journals, their ISSNs, weights |
 | `authors.yaml` | people you follow (optional) |
 | `settings.yaml` | window, counts, timezone, model, schedule |
-
-and run:
-
-```bash
-.venv/bin/litdrip run
-```
 
 The digest lands in `~/.litdrip/out/`, and in your synced folder if you set one.
 Prefer to let an agent do the setup? Point it at [AGENTS.md](AGENTS.md).
@@ -143,9 +149,9 @@ whichever model you chose, and nothing else. No telemetry, no account, no analyt
 
 ## Status
 
-Early, but used daily. The parts that exist work; the guided `litdrip setup` wizard
-and a proper docs site are the next milestone. Issues and pull requests welcome — see
-[CONTRIBUTING.md](CONTRIBUTING.md).
+Early, but used daily. The guided setup, sources preview, ratings loop and optional
+Zotero integration all work; a proper docs site is the next milestone. Issues and pull
+requests welcome — see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Licence
 

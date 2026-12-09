@@ -431,6 +431,12 @@ def build_day(conn, cfg, limit: int | None = None, summarize: bool = True) -> di
 # ---------------------------------------------------------------- commands
 
 
+def cmd_setup(args) -> int:
+    from .wizard import run_setup
+
+    return run_setup(args)
+
+
 def cmd_fetch(args) -> int:
     cfg = settings()
     conn = db.connect()
@@ -1060,6 +1066,12 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="litdrip", description="What To Read Today")
     parser.add_argument("-v", "--verbose", action="store_true")
     sub = parser.add_subparsers(dest="command", required=True)
+
+    p = sub.add_parser("setup", help="guided first-run configuration")
+    p.add_argument("--answers", default=None, help="YAML file with the answers, for scripted setup")
+    p.add_argument("--force", action="store_true", help="replace an existing config without asking")
+    p.add_argument("--skip-preview", action="store_true", help="do not fetch a preview")
+    p.set_defaults(func=cmd_setup)
 
     p = sub.add_parser("fetch", help="pull new papers from OpenAlex, arXiv and RSS")
     p.set_defaults(func=cmd_fetch)
