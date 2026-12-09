@@ -36,6 +36,12 @@ def ensure_home() -> None:
         target = CONFIG_DIR / source.name
         if source.is_file() and not target.exists():
             shutil.copy2(source, target)
+    local_settings = CONFIG_DIR / "settings.local.yaml"
+    if local_settings.exists():
+        try:
+            os.chmod(local_settings, 0o600)  # holds the API keys
+        except OSError:
+            pass
 
 log = logging.getLogger("litdrip")
 

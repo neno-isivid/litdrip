@@ -167,9 +167,10 @@ line. The job catches up when the machine wakes if it was asleep.
 ## Optional: Zotero
 
 Papers you rate 4 or higher can go straight into a Zotero collection, filed into broad
-subcollections, and the HTML gets a `+ Zotero` button that posts the DOI-level item
-without leaving the page. It is off by default because the button embeds your API key
-in the HTML — the digest folder must stay private. See `docs/zotero.md`.
+subcollections. There is also an optional `+ Zotero` button on each write-up, which
+posts the item without leaving the page — but it writes your API key into the HTML, so
+it is off by default. Leave it off unless the digest folder is private and stays that
+way. See [docs/zotero.md](docs/zotero.md).
 
 ## Cost and privacy
 
@@ -178,14 +179,28 @@ open-models tier through [opencode](https://opencode.ai), and you can point it a
 OpenAI-compatible endpoint instead, including a local Ollama, in which case nothing
 leaves your machine. A ten-paper digest is a few tens of thousands of tokens.
 
-What leaves your computer: the queries sent to OpenAlex/arXiv, the paper text sent to
-whichever model you chose, and nothing else. No telemetry, no account, no analytics.
+What leaves your computer: the search queries sent to OpenAlex/arXiv/RSS, the open-access
+paper text sent to whichever model you chose, and — for each summary — your `profile.md`
+plus a short list of recently read papers and your ratings, so the prose can say what is
+new to *you*. Nothing else. No telemetry, no account, no analytics. Details and the full
+list are in [docs/privacy.md](docs/privacy.md).
+
+## Papers and their licences
+
+Open access means you may read a paper, not that you may send its full text to a
+third-party model. If that distinction matters to your institution, use a local model or
+set `fulltext: false` so only abstracts are sent.
 
 ## Status
 
 Early, but used daily. The guided setup, sources preview, ratings loop and optional
 Zotero integration all work; a proper docs site is the next milestone. Issues and pull
 requests welcome — see [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Security
+
+The optional Zotero button writes your API key into the generated HTML; keep those files
+private and never commit them. Everything else that matters is in [SECURITY.md](SECURITY.md).
 
 ## Licence
 

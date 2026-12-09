@@ -1,10 +1,23 @@
 from __future__ import annotations
 
 import html
+import json
 import re
 from datetime import date
 
+import bleach
+
 from .summarize import _clean
+
+ALLOWED_TAGS = ["p", "br", "hr", "strong", "em", "b", "i", "ul", "ol", "li", "a", "code", "pre",
+                "blockquote", "h2", "h3", "div", "span"]
+ALLOWED_ATTRS = {
+    "a": ["href", "title"],
+    "div": ["class", "data-paper"],
+    "span": ["class"],
+    "code": ["class"],
+}
+ALLOWED_PROTOCOLS = ["http", "https", "mailto"]
 
 RATING_BLOCK = "Relevance  [ ]1  [ ]2  [ ]3  [ ]4  [ ]5     Interest  [ ]1  [ ]2  [ ]3  [ ]4  [ ]5"
 
@@ -266,8 +279,12 @@ HTML_TEMPLATE = """<!doctype html>
 """
 
 
+def _script_json(payload: dict) -> str:
+    """JSON inside <script>: break any </script> the data might contain."""
+    return json.dumps(payload).replace("</", "<\\/")
+
+
 def render_html(md_text: str, title: str, nav: str = "", zotero: dict | None = None) -> str:
-    import json
 
     import markdown as md
 
@@ -292,7 +309,9 @@ def render_html(md_text: str, title: str, nav: str = "", zotero: dict | None = N
         text = re.sub(r"<!--\s*(?:wtrt|litdrip):(\S+?)\s*-->", mount, text)
 
     body = md.markdown(text, extensions=["extra", "sane_lists"])
-    script = ZOT_JS.format(payload=json.dumps(payload)) if payload else ""
+    body = bleach.clean(body, tags=ALLOWED_TAGS, attributes=ALLOWED_ATTRS,
+                        protocols=ALLOWED_PROTOCOLS, strip=True)
+    script = ZOT_JS.format(payload=_script_json(payload)) if payload else ""
     return HTML_TEMPLATE.format(
         title=html.escape(title), css=BASE_CSS, body=body, nav=nav, zot_script=script
     )

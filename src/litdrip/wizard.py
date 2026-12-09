@@ -448,6 +448,12 @@ def run_setup(args) -> int:
     if openalex_key:
         local["openalex_api_key"] = openalex_key
     _write_yaml(local_path, local)
+    try:
+        import os
+
+        os.chmod(local_path, 0o600)
+    except OSError:
+        pass
 
     print(f"\nwrote {CONFIG_DIR}")
     print(f"  {len(journals)} journals, {len(authors)} authors, {len(keywords)} keywords, "

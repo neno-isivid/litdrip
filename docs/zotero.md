@@ -37,6 +37,12 @@ zotero:
 
 ## The button and your API key
 
+> **Do not share a digest that has the button on.** The key is written into every HTML
+> file so the page can call the API without a server. Any file you email, sync to a
+> public folder or commit then contains a working key for your library. The button is
+> off by default; turn it on only for a private folder, and rotate the key at
+> <https://zotero.org/settings/keys> if one escapes.
+
 With `button: true`, the key is written into every HTML digest so the page can talk to
 Zotero directly. That is fine for a private Nextcloud or iCloud folder and a bad idea
 for anything public. Regenerating the key invalidates every existing copy. Leave it

@@ -17,6 +17,8 @@ from .util import (
     title_key,
 )
 
+MAX_REDIRECTS = 5
+
 OPENALEX = "https://api.openalex.org/works"
 ARXIV = "https://export.arxiv.org/api/query"
 SELECT = (
@@ -30,6 +32,7 @@ def _client(settings) -> httpx.Client:
         timeout=settings.get("http_timeout_seconds", 40),
         headers={"User-Agent": settings.get("user_agent", "litdrip/0.1")},
         follow_redirects=True,
+        max_redirects=MAX_REDIRECTS,
     )
 
 

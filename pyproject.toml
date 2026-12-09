@@ -11,6 +11,7 @@ dependencies = [
     "beautifulsoup4>=4.12",
     "scikit-learn>=1.4",
     "markdown>=3.6",
+    "bleach>=6.1",
     "pyzotero>=1.5",
 ]
 

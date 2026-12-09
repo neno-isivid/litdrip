@@ -81,6 +81,9 @@
     padding:16px 18px;overflow-x:auto;font-family:var(--mono);font-size:.82rem;line-height:1.75;color:var(--fg);margin:1.2rem 0 1rem}
   .code code{background:none;padding:0;font-size:inherit}
   .fine{font-size:.82rem;color:var(--muted)}
+  .warn{margin:1.2rem 0 .8rem;padding:16px 18px;border-radius:12px;font-size:.9rem;
+    border:1px solid rgba(180,85,45,.45);background:rgba(180,85,45,.08);color:var(--fg)}
+  .warn b{color:var(--warm)}
   footer{padding:40px 0 60px;color:var(--muted);font-size:.85rem;display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
   code{font-family:var(--mono);font-size:.88em;background:var(--accent-soft);padding:.1rem .35rem;border-radius:5px}
 </style>
@@ -275,9 +278,17 @@
   auto_add_min_relevance: 4
   button: false          # true puts the key inside the HTML</code></pre>
 
-  <p class="fine">The button is off by default because the API key travels inside the
-  HTML — fine for a private Nextcloud or iCloud folder, not for anything you publish.
-  Regenerating the key invalidates every existing copy. Full details:
+  <div class="warn">
+    <b>Do not share a digest made with the button on.</b> The button writes your Zotero API
+    key into every HTML file so the page can call the API without a server. Any file you
+    send to a colleague, put in a public folder or commit to a repository then contains
+    that key. Keep those digests private, and rotate the key at
+    <a href="https://zotero.org/settings/keys">zotero.org/settings/keys</a> if one escapes.
+  </div>
+
+  <p class="fine">The button is off by default for exactly that reason. Everything else in
+  the integration — automatic filing, tags, the read tree — needs no key in the file.
+  Full details:
   <a href="https://github.com/neno-isivid/litdrip/blob/main/docs/zotero.md">docs/zotero.md</a>.</p>
 </section>
 
@@ -291,8 +302,9 @@
     <p class="sub" style="margin:0">OpenAlex, arXiv and RSS are free. Summaries need a model:
     the default is a free tier through opencode, and you can point it at a local Ollama so
     nothing leaves your computer. A ten-paper digest is a few tens of thousands of tokens.
-    What leaves the machine is the searches and the paper text sent to the model you chose —
-    nothing else.</p>
+    What leaves the machine is the search queries, the open-access paper text, and — per
+    summary — your profile plus a short list of papers you recently read and rated, so the
+    prose can say what is new to you. Nothing else. <a href="https://github.com/neno-isivid/litdrip/blob/main/docs/privacy.md">Full list</a>.</p>
   </div>
 </section>
 

@@ -258,7 +258,7 @@ def button_payload(conn, cfg, papers: list[dict]) -> dict | None:
     """Everything the in-page button needs. Includes the API key, so only enable it
     when the digest stays somewhere you trust."""
     block = _cfg_block(cfg)
-    if not configured(cfg) or not block.get("button", True):
+    if not configured(cfg) or not block.get("button", False):
         return None
     try:
         zot = client(cfg)
@@ -274,6 +274,8 @@ def button_payload(conn, cfg, papers: list[dict]) -> dict | None:
         log.warning("zotero subcollections unavailable: %s", str(exc)[:120])
         targets = {}
 
+    log.warning("Zotero buttons are on: the API key is being written into the HTML. "
+                "Keep that folder private and never commit it.")
     items = {}
     for paper in papers:
         if paper.get("zotero_key"):

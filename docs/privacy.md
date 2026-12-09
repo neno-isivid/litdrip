@@ -1,0 +1,44 @@
+# Privacy
+
+litdrip runs on your machine. There is no account, no server, no telemetry and no
+analytics.
+
+## What stays local
+
+- `~/.litdrip/data/litdrip.db` — every paper record, what was delivered, your ratings.
+- `~/.litdrip/config/` — your profile, topics, journals, authors, keys.
+- The digest folder — dated HTML and markdown, including anything you typed into them.
+
+None of that is uploaded. If you point `sync_dir` at Nextcloud, iCloud or OneDrive, that
+provider stores it like any other file.
+
+## What leaves your machine
+
+| destination | what is sent | when |
+| --- | --- | --- |
+| OpenAlex | keyword, ISSN and author queries | every fetch |
+| arXiv | search queries | every fetch |
+| journal RSS | a plain GET of the feed URL | every fetch |
+| publisher sites | a GET of the article URL, open access only | for papers written up in depth |
+| your model provider | paper text, abstract, **your `profile.md`**, and a short list of recently read papers with your ratings | per summary |
+
+That last row is the one people miss. The model receives your research profile and a
+little reading context so it can write "what is new to you" instead of a generic
+abstract. If that is not acceptable, use a local model (Ollama, LM Studio) so nothing
+leaves the machine, or shorten `profile.md`.
+
+## Keys
+
+API keys live in `~/.litdrip/config/settings.local.yaml`, created with mode `0600`, or in
+environment variables. They are only sent to the service they belong to.
+
+The one exception is the optional Zotero button: switching it on writes your Zotero key
+into every HTML digest so the page can call the API directly. Turn it on only for a
+private folder, and rotate the key if a file escapes.
+
+## Papers and their licences
+
+Open access means you may read a paper; it does not automatically mean you may send its
+full text to a third-party model. Most providers accept it, some research institutions
+do not. If that matters to you, run a local model or set `fulltext: false` in
+`settings.yaml` so only abstracts are sent.
