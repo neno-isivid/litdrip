@@ -216,7 +216,7 @@ def select(scored: list[dict], max_deep: int, max_headlines: int, author_always_
 
     # a quiet day should still produce a digest: fall back to the best remaining
     # topical papers if the score floor left us with almost nothing
-    if len(deep) < min(4, len(pool)):
+    if len(deep) < min(4, len(pool), max_deep):
         for paper in pool:
             if len(deep) >= 4:
                 break
