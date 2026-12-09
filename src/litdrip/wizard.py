@@ -467,12 +467,24 @@ def run_setup(args) -> int:
 
         cmd_install_scheduler(_Args())
 
+    cli = _cli_hint()
     print("\nDone. Try:")
-    print("  litdrip write --limit 3    # a short digest right now")
-    print("  litdrip run                # the full daily run")
+    print(f"  {cli} write --limit 3    # a short digest right now")
+    print(f"  {cli} run                # the full daily run")
     print(f"  html:     {Path(sync_dir)}")
     print(f"  markdown: {Path(sync_dir) / 'digests'}")
     return 0
+
+
+def _cli_hint() -> str:
+    """A bare `litdrip` only works when installed on PATH; a venv install needs the path."""
+    import shutil
+    import sys
+
+    if shutil.which("litdrip"):
+        return "litdrip"
+    candidate = Path(sys.executable).parent / "litdrip"
+    return str(candidate) if candidate.exists() else "litdrip"
 
 
 def _preview(interactive: bool) -> bool:
