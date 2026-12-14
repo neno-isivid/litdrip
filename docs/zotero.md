@@ -1,10 +1,14 @@
 # Zotero (optional)
 
-Papers you rate 4 or higher can be pushed into Zotero, and each digest can carry a
-`+ Zotero` button that files the paper without leaving the page.
+Zotero is the taste signal: papers you save into **00_want to read** count as interest,
+papers under **01_read** count more, and the ranking shifts toward those topics. Only
+those two trees are read — your own project folders are ignored. Each digest can also
+carry a `+ Zotero` button that files a paper without leaving the page.
 
 ## What it does
 
+- Reads saves from **00_want to read** and **01_read** and turns them into a per-topic
+  multiplier (0.85–1.20, needs six delivered papers before a topic moves).
 - Creates **00_want to read** with six subcollections (hydrology, AI/ML, LLMs,
   interpretability, adjacent fields, unsorted) and a parallel **01_read** tree you
   move finished papers into.
@@ -12,6 +16,9 @@ Papers you rate 4 or higher can be pushed into Zotero, and each digest can carry
   abbreviation and the year.
 - Checks the DOI before creating anything, so a second click or a second device does
   not make a duplicate.
+
+Nothing outside those two folders is read, and the local table mirrors them: move an
+item out and it stops counting at the next sync.
 
 ## Setup
 
@@ -26,14 +33,13 @@ zotero:
   api_key: "..."
   collection: "00_want to read"
   read_collection: "01_read"
-  auto_add_min_relevance: 4
   button: false            # true embeds the key in the HTML — read below first
   upload_pdf: false
   watch_dir: "~/Downloads"
 ```
 
 3. `litdrip zotero --check` creates the trees.
-4. `litdrip zotero-tidy --apply` files anything already in the collection.
+4. `litdrip interest` shows save rates per topic and the weights they produce.
 
 ## The button and your API key
 

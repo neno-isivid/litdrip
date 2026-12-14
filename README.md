@@ -12,12 +12,11 @@ flowchart LR
   A[OpenAlex<br/>journals · authors · keyword search] --> D[dedupe<br/>DOI · arXiv ID · title]
   B[arXiv<br/>preprints] --> D
   C[journal RSS<br/>freshness] --> D
-  D --> E[rank<br/>topics · venue · authors · recency<br/>your past ratings]
+  D --> E[rank<br/>topics · venue · authors · recency<br/>what you saved]
   E --> F[full text<br/>open access only]
   F --> G[summarise<br/>gist · what they did · what is new]
   G --> H[YYYY-MM-DD.html<br/>YYYY-MM-DD.md]
-  H --> I[your ratings]
-  I --> E
+  J[Zotero<br/>00_want to read · 01_read] --> E
 ```
 
 ## What a day looks like
@@ -41,8 +40,6 @@ the paper itself rather than the abstract.
 **What is actually new**
 What this adds relative to prior work and what it does not establish. No advice,
 no verdict on whether you should read it — that is your call.
-
-Relevance  [ ]1  [ ]2  [ ]3  [ ]4  [ ]5     Interest  [ ]1  [ ]2  [ ]3  [ ]4  [ ]5
 ```
 
 Plus one deliberate branch-out pick a few days a week (something outside your usual
@@ -125,12 +122,12 @@ skipped. Everything is local SQLite in `~/.litdrip/data/`.
 | litdrip | the tool, one SQLite file, one folder of digests | yes |
 | [opencode](https://opencode.ai) | small CLI that gives litdrip access to models without you managing API keys | for summaries, or bring your own key |
 | OpenAlex key | raises the free daily request budget | optional |
-| Zotero key | pushes rated papers into your library | optional |
+| Zotero key | reads your saves back as the taste signal, and can file papers into your library | optional |
 
 The default model path is opencode: one call per paper, asking for prose and nothing
 else. The free tiers need no key and no card. What that entails — free models are rate
 limited and sometimes slow (the tool retries and falls back), paper text goes to the
-model endpoint opencode routes to, and your database, ratings and digests stay local.
+model endpoint opencode routes to, and your database, your saves and your digests stay local.
 Set `llm.provider: openai` with any OpenAI-compatible base URL — including a local
 Ollama — to keep everything on your machine. `litdrip fetch` and `litdrip score` rank
 papers with no model at all.
@@ -138,14 +135,15 @@ papers with no model at all.
 ## How it decides
 
 Ranking is a sum of simple parts, not a black box: keyword hits in the title (weighted
-3×) and abstract, a small journal weight, a followed-author boost, recency, and
-multipliers learned from your own ratings. Papers from tiny or unknown venues are cut
-hard, which is what keeps predatory journals and repository deposits out.
+3×) and abstract, a small journal weight, a followed-author boost, recency, and a
+multiplier learned from how often each topic earns a save in Zotero. Papers from tiny or
+unknown venues are cut hard, which is what keeps predatory journals and repository
+deposits out.
 
 Novelty is TF-IDF distance to the nearest paper you have already been shown; it drives
-the ✨ badge and the branch-out picks. Ratings live in the markdown as ticked numbers
-and are read back at the start of every run, so the digest drifts towards what you
-actually open.
+the ✨ badge and the branch-out picks. There are no scores to click: a paper you save
+into Zotero's want-to-read folder is the vote, and it is read back at the start of every
+run, so the digest drifts towards what you actually open.
 
 Nothing is a language-model guess except the three paragraphs of prose — and those
 are written only from the paper's own text, with numbers quoted, never invented.
@@ -166,11 +164,15 @@ line. The job catches up when the machine wakes if it was asleep.
 
 ## Optional: Zotero
 
-Papers you rate 4 or higher can go straight into a Zotero collection, filed into broad
-subcollections. There is also an optional `+ Zotero` button on each write-up, which
-posts the item without leaving the page — but it writes your API key into the HTML, so
-it is off by default. Leave it off unless the digest folder is private and stays that
-way. See [docs/zotero.md](docs/zotero.md).
+With a key set, Zotero is the taste signal: saves in **00_want to read** count as
+interest, saves under **01_read** count more, and only those two trees are read. A topic
+needs six delivered papers before its multiplier moves (0.85–1.20), so one good week
+cannot take over. `litdrip interest` shows the per-topic save rates.
+
+Zotero can also receive papers: `litdrip zotero 4,7` files them into broad
+subcollections by number, and there is an optional `+ Zotero` button on each write-up —
+but it writes your API key into the HTML, so it is off by default. Leave it off unless
+the digest folder is private and stays that way. See [docs/zotero.md](docs/zotero.md).
 
 ## Cost and privacy
 
@@ -181,8 +183,7 @@ leaves your machine. A ten-paper digest is a few tens of thousands of tokens.
 
 What leaves your computer: the search queries sent to OpenAlex/arXiv/RSS, the open-access
 paper text sent to whichever model you chose, and — for each summary — your `profile.md`
-plus a short list of recently read papers and your ratings, so the prose can say what is
-new to *you*. Nothing else. No telemetry, no account, no analytics. Details and the full
+plus a short list of titles you recently read, so the prose can say what is new to *you*. Nothing else. No telemetry, no account, no analytics. Details and the full
 list are in [docs/privacy.md](docs/privacy.md).
 
 ## Papers and their licences
@@ -193,8 +194,8 @@ set `fulltext: false` so only abstracts are sent.
 
 ## Status
 
-Early, but used daily. The guided setup, sources preview, ratings loop and optional
-Zotero integration all work; a proper docs site is the next milestone. Issues and pull
+Early, but used daily. The guided setup, sources preview and optional Zotero
+integration all work; a proper docs site is the next milestone. Issues and pull
 requests welcome — see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Security

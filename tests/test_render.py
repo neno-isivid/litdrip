@@ -13,24 +13,25 @@ def paper(pid: str, title: str) -> dict:
     }
 
 
-def test_markdown_has_id_markers_and_rating_line():
+def test_markdown_has_id_markers_and_no_rating_line():
     p = paper("a", "Catchment memory")
     md = render.render_markdown(date(2026, 1, 2), [p], [], {}, [], {"a": "**Gist**\n\n- x"},
                                 "2026-01-02T06:30", date(2025, 12, 29))
     assert "<!-- litdrip:a -->" in md
-    assert "Relevance  [ ]1" in md
+    assert "Relevance" not in md
+    assert "Interest" not in md
     assert "Ada Lovelace" in md
     assert "✨ new to you" in md
 
 
-def test_html_is_read_only():
+def test_html_has_no_rating_scaffolding():
     p = paper("a", "Catchment memory")
     md = render.render_markdown(date(2026, 1, 2), [p], [], {}, [], {"a": "**Gist**\n\n- x"},
                                 "2026-01-02T06:30", date(2025, 12, 29))
     html = render.render_html(md, "digest")
     assert "Catchment memory" in html
-    assert "Relevance  [ ]" not in html
-    assert "read-only" in html.lower()
+    assert "Relevance" not in html
+    assert "read-only" not in html.lower()
 
 
 def test_headline_lines_include_authors():

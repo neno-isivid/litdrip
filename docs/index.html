@@ -45,8 +45,6 @@
   .sample h3{font-family:Georgia,serif;font-weight:600;font-size:1.05rem;line-height:1.25;margin:.35rem 0 .6rem}
   .sample p{font-size:.85rem;color:var(--muted);margin:.35rem 0}
   .sample .tag{font-size:.7rem;border:1px solid var(--line);border-radius:999px;padding:.1rem .45rem;margin-right:.3rem}
-  .sample hr{border:0;border-top:1px solid var(--line);margin:1rem 0 .8rem}
-  .rate{font-family:var(--mono);font-size:.72rem;color:var(--muted);letter-spacing:.02em}
   section{padding:52px 0;border-top:1px solid var(--line)}
   h2{font-family:Georgia,serif;font-weight:500;font-size:1.5rem;letter-spacing:-.01em;margin:0 0 .5rem}
   .sub{color:var(--muted);margin:0 0 1.8rem;max-width:56ch}
@@ -132,8 +130,6 @@
       <p><b style="color:var(--fg)">What they did</b></p>
       <p>Two paragraphs of substance: data, baselines, the headline numbers, and the
       limitation. Written from the paper, not from the abstract.</p>
-      <hr>
-      <div class="rate">Relevance 1 2 3 4 5   ·   Interest 1 2 3 4 5</div>
     </div>
   </div>
 </div>
@@ -152,8 +148,8 @@
       <p>Indexing lags publication by a day or three. A one-day window silently misses
       papers; this overlaps and deduplicates instead.</p></div>
     <div class="card"><div class="num">02</div><h3>It learns your taste</h3>
-      <p>Tick a relevance and interest score in the file. The next run shifts what it
-      shows, and a weekly check-in proposes authors and topics to follow.</p></div>
+      <p>Save a paper into your Zotero want-to-read folder and the next run shifts
+      toward that kind of work. No scores to click, no weekly ritual.</p></div>
     <div class="card"><div class="num">03</div><h3>It ends up where you read</h3>
       <p>A synced folder. Phone, tablet, laptop, or Zotero if you want the paper one
       click from the page.</p></div>
@@ -168,14 +164,15 @@
     <span class="pill"><b>arXiv</b> preprints</span> →
     <span class="pill"><b>RSS</b> the newest issues</span> →
     <span class="pill"><b>dedupe</b> DOI, arXiv ID, title</span> →
-    <span class="pill"><b>rank</b> topics, venue, authors, your ratings</span> →
+    <span class="pill"><b>rank</b> topics, venue, authors, your Zotero saves</span> →
     <span class="pill"><b>full text</b> open access only</span> →
     <span class="pill"><b>write</b> gist, what they did, what is new</span>
   </div>
   <p class="sub" style="margin-top:1.6rem">Novelty is distance to the nearest paper you have
   already been shown, which is what drives the ✨ badge and the occasional branch-out pick
   from an adjacent field. Nothing is scored by a black box: it is keyword hits, a venue
-  weight, a followed-author boost, recency, and multipliers from your own ratings.</p>
+  weight, a followed-author boost, recency, and a multiplier from how often each topic
+  earns a save in your Zotero library.</p>
 </section>
 
 <section id="sources">
@@ -211,7 +208,8 @@
     <tr><td>OpenAlex key</td>
         <td>raises the free daily request budget from a shared pool to your own</td><td>optional</td></tr>
     <tr><td>Zotero key</td>
-        <td>pushes papers you rate into your library, in subcollections</td><td>optional</td></tr>
+        <td>reads your saves back as the taste signal, and can file papers into
+        your library</td><td>optional</td></tr>
   </table>
 
   <div class="callout">
@@ -225,7 +223,7 @@
       <li><b>Limits</b> — free models are rate limited and occasionally slow. litdrip
       retries, falls back, and logs what happened rather than failing the morning.</li>
       <li><b>Privacy</b> — the paper text goes to the model endpoint opencode routes to.
-      Your database, ratings and digests never leave your machine.</li>
+      Your database, your saves and your digests never leave your machine.</li>
       <li><b>No lock-in</b> — set <code>llm.provider: openai</code> with any
       OpenAI-compatible base URL. Point it at a local Ollama and nothing leaves your
       computer at all.</li>
@@ -238,22 +236,25 @@
 
 
 <section id="zotero">
-  <h2>Optional: Zotero, without the filing</h2>
-  <p class="sub">If you live in Zotero, litdrip can put the paper where you will
-  actually find it — and keep it out of the unsorted pile.</p>
+  <h2>Optional: Zotero, both ways</h2>
+  <p class="sub">If you live in Zotero, litdrip stops asking you to score anything.
+  Save what looks interesting; the ranking follows.</p>
 
   <ul class="plain">
-    <li>Anything you rate <b>4 or higher</b> is added to your library on the next
-    morning run. Rate it, forget it.</li>
-    <li>litdrip builds the categories from <b>your own topics</b> — six broad ones by
-    default — and files each paper into the right one. Nothing to invent or maintain;
-    rename or remap them in the config if you disagree.</li>
-    <li>A mirrored <code>01_read</code> tree waits for the papers you finish, so
-    the shelf stays tidy when you move them.</li>
-    <li>Tagged automatically: <code>digest</code>, <code>want to read</code>, the
-    primary topic, the journal and the year.</li>
-    <li>Checked against the DOI first, so a second click or a second device never
-    makes a duplicate.</li>
+    <li><b>Your saves are the rating.</b> A paper you file into
+    <code>00_want to read</code> counts as interest, and one under <code>01_read</code>
+    counts more. Nothing else in the library is read — your own project folders stay
+    out of it.</li>
+    <li>How often a topic earns a save, against your average save rate, becomes a small
+    multiplier (0.85–1.20). A topic needs six delivered papers before it moves at all,
+    so one enthusiastic week cannot take over the digest.</li>
+    <li>No tick boxes, no <code>rate</code> command, no weekly check-in needed. The
+    signal is refreshed at the start of every daily run.</li>
+    <li>litdrip still builds the categories from <b>your own topics</b> — six broad
+    ones by default — and can file papers you ask for into the right one, with tags for
+    the primary topic, journal and year.</li>
+    <li>A mirrored <code>01_read</code> tree waits for the papers you finish, so the
+    shelf stays tidy when you move them.</li>
     <li>The HTML can carry a <code>+ Zotero</code> button on every write-up, which
     files the paper without leaving the page.</li>
   </ul>
@@ -265,8 +266,8 @@
       with <b>library read/write</b>; the same page shows your numeric user ID.</li>
       <li>Add the block below to <code>~/.litdrip/config/settings.local.yaml</code>.</li>
       <li><code>litdrip zotero --check</code> — creates the two collection trees.</li>
-      <li><code>litdrip zotero-tidy --apply</code> — files anything already in
-      the collection.</li>
+      <li><code>litdrip interest</code> — shows save rates per topic and the weights
+      they produce.</li>
     </ol>
   </div>
 
@@ -275,7 +276,6 @@
   api_key: "your key"
   collection: "00_want to read"
   read_collection: "01_read"
-  auto_add_min_relevance: 4
   button: false          # true puts the key inside the HTML</code></pre>
 
   <div class="warn">
@@ -286,9 +286,8 @@
     <a href="https://zotero.org/settings/keys">zotero.org/settings/keys</a> if one escapes.
   </div>
 
-  <p class="fine">The button is off by default for exactly that reason. Everything else in
-  the integration — automatic filing, tags, the read tree — needs no key in the file.
-  Full details:
+  <p class="fine">The button is off by default for exactly that reason. Reading your
+  saves needs only a read key and no key in any file. Full details:
   <a href="https://github.com/neno-isivid/litdrip/blob/main/docs/zotero.md">docs/zotero.md</a>.</p>
 </section>
 
@@ -303,7 +302,7 @@
     the default is a free tier through opencode, and you can point it at a local Ollama so
     nothing leaves your computer. A ten-paper digest is a few tens of thousands of tokens.
     What leaves the machine is the search queries, the open-access paper text, and — per
-    summary — your profile plus a short list of papers you recently read and rated, so the
+    summary — your profile plus a short list of papers you recently read, so the
     prose can say what is new to you. Nothing else. <a href="https://github.com/neno-isivid/litdrip/blob/main/docs/privacy.md">Full list</a>.</p>
   </div>
 </section>

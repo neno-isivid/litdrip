@@ -2,7 +2,7 @@
 
 You are setting up a personal paper digest. It scans new literature in configured
 domains, summarises it with an LLM, and writes one HTML + one markdown file per day
-into a synced folder, plus a ranking that adapts to the user's ratings.
+into a synced folder, plus a ranking that adapts to what the user saves in Zotero.
 
 Follow the steps in order. Do not copy the original author's research profile or
 topic list — the user must supply their own. Ask before inventing research areas.
@@ -131,9 +131,10 @@ line. On macOS the job runs when the machine wakes if it was asleep.
 
 ## 7. Optional: weekly check-in
 
-If the host has OpenChamber (or any agent scheduler), open a persistent session and
-paste `docs/checkin-prompt.md`, then schedule it weekly. It reads the week's ratings,
-proposes author and topic changes, and asks before editing config.
+Optional. The ranking learns from Zotero saves on its own, at the start of every run,
+so nothing here is required. If the host has OpenChamber (or any agent scheduler), open a
+persistent session and paste `docs/checkin-prompt.md`, then schedule it weekly. It reads
+`litdrip interest`, proposes author and topic changes, and asks before editing config.
 
 ## 8. Optional: Zotero
 
@@ -143,10 +144,13 @@ numeric user ID from <https://zotero.org/settings/keys>. Add the `zotero:` block
 
 ```bash
 .venv/bin/litdrip zotero --check     # creates the collection tree
-.venv/bin/litdrip zotero-tidy        # dry run, then --apply
+.venv/bin/litdrip interest           # saves -> topic weights, read back from Zotero
 ```
 
-The HTML buttons embed the API key, so the digest folder must stay private.
+Only `00_want to read` and `01_read` are read; other collections are ignored, so never
+suggest pointing it at someone's whole library. A save is positive evidence only —
+leaving a paper alone is not a dislike. The HTML buttons embed the API key, so the digest
+folder must stay private.
 
 ## Pitfalls
 
@@ -156,7 +160,7 @@ The HTML buttons embed the API key, so the digest folder must stay private.
   them slightly rather than removing them; junk from broad OpenAlex searches is real.
 - Cloud folders on macOS sometimes throw `EDEADLK` / "Need authenticator". Publishing
   retries and renames atomically; if a run still fails to sync, `litdrip render` re-copies.
-- Never delete `data/litdrip.db` casually: it holds delivery history and ratings, not just
-  a cache.
+- Never delete `~/.litdrip/data/litdrip.db` casually: it holds delivery history and the
+  Zotero save mirror, not just a cache.
 - On Windows the summariser hands long prompts over as a file because command lines
   cap at 32k characters.

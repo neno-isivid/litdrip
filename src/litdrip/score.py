@@ -40,8 +40,20 @@ def _author_match(names: list[str], followed: list[dict]) -> tuple[bool, str]:
     return False, ""
 
 
+def _lab_match(names: list[str], labs: list[dict]) -> tuple[bool, str]:
+    """A lab counts when at least two of its members share the paper."""
+    lowered = [n.lower() for n in names]
+    for lab in labs:
+        members = [(m or "").split()[-1].lower() for m in (lab.get("members") or []) if m]
+        members = [m for m in members if len(m) > 3]
+        hits = {m for m in members if any(re.search(rf"\b{re.escape(m)}\b", c) for c in lowered)}
+        if len(hits) >= 2:
+            return True, lab.get("name") or ", ".join(lab.get("members") or [])
+    return False, ""
+
+
 def score_papers(rows, topics, stretch, journal_cfg, author_cfg, topic_affinity, author_affinity,
-                 reference: date) -> list[dict]:
+                 reference: date, labs: list[dict] | None = None) -> list[dict]:
     journal_by_key: dict[str, dict] = {}
     for j in journal_cfg:
         if j.get("short"):
@@ -97,6 +109,7 @@ def score_papers(rows, topics, stretch, journal_cfg, author_cfg, topic_affinity,
                 break
 
         matched_author, matched_name = _author_match(paper["authors_list"], followed)
+        matched_lab, lab_name = _lab_match(paper["authors_list"], labs or [])
 
         primary_topic = max(topic_values, key=topic_values.get) if topic_values else None
         primary = topic_values.get(primary_topic, 0.0) if primary_topic else 0.0
@@ -124,6 +137,7 @@ def score_papers(rows, topics, stretch, journal_cfg, author_cfg, topic_affinity,
             1.55 * primary * affinity
             + breadth
             + 0.28 * (1.0 if matched_author else 0.0)
+            + 0.15 * (1.0 if matched_lab else 0.0)
             + 0.18 * journal_w
             + 0.08 * recency
         )
@@ -143,6 +157,8 @@ def score_papers(rows, topics, stretch, journal_cfg, author_cfg, topic_affinity,
             "best_topic": primary_topic,
             "matched_author": matched_author,
             "matched_author_name": matched_name,
+            "matched_lab": matched_lab,
+            "matched_lab_name": lab_name,
             "stray": stray,
             "news_only": news_only,
         })

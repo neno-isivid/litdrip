@@ -61,13 +61,16 @@ fulltext_max_chars: 50000
 openalex_api_key: ""   # put secrets in config/settings.local.yaml
 contact_email: ""
 
-# Zotero (fill in config/settings.local.yaml, keys must stay out of git):
+# Zotero (fill in config/settings.local.yaml, keys must stay out of git).
+# With a key set, litdrip reads your saves back: papers in `collection` count as
+# interest and shift the topic weights, `read_collection` counts more. Nothing
+# outside those two trees is read.
 # zotero:
 #   library_id: "1234567"          # zotero.org/settings/keys
 #   library_type: user
 #   api_key: "..."
-#   collection: "00_want to read"
-#   auto_add_min_relevance: 4      # papers you rate this or higher are pushed by the morning run
+#   collection: "00_want to read"  # saved -> interest
+#   read_collection: "01_read"     # read -> stronger interest
 #   upload_pdf: false              # true uses your Zotero storage quota
 #   watch_dir: "~/Downloads"       # PDFs saved here are matched and attached
 #   extra_tags: []
@@ -78,8 +81,11 @@ contact_email: ""
 #     "Interpretability": [interp]
 #     "Adjacent fields": [extreme-stats, causal, geo-foundation, uncertainty]
 #   default_bucket: "Unsorted"
-#   read_collection: "01_read"     # parallel tree for papers you have finished
 
+# How hard saved papers pull the ranking. The multiplier is capped at 0.85-1.20
+# either way, and a topic needs 6 delivered papers before it moves at all.
+interest_from_zotero: true
+save_affinity_strength: 0.6
 # Requests
 http_timeout_seconds: 40
 user_agent: "wtrt/0.1 (personal research digest)"

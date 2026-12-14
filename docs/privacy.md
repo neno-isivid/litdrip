@@ -5,9 +5,10 @@ analytics.
 
 ## What stays local
 
-- `~/.litdrip/data/litdrip.db` — every paper record, what was delivered, your ratings.
+- `~/.litdrip/data/litdrip.db` — every paper record, what was delivered, and the list of
+  papers you saved in Zotero (titles, DOIs, folders).
 - `~/.litdrip/config/` — your profile, topics, journals, authors, keys.
-- The digest folder — dated HTML and markdown, including anything you typed into them.
+- The digest folder — dated HTML and markdown.
 
 None of that is uploaded. If you point `sync_dir` at Nextcloud, iCloud or OneDrive, that
 provider stores it like any other file.
@@ -20,7 +21,8 @@ provider stores it like any other file.
 | arXiv | search queries | every fetch |
 | journal RSS | a plain GET of the feed URL | every fetch |
 | publisher sites | a GET of the article URL, open access only | for papers written up in depth |
-| your model provider | paper text, abstract, **your `profile.md`**, and a short list of recently read papers with your ratings | per summary |
+| Zotero | a read of your collections and items, and only to your own library | at the start of a run, if configured |
+| your model provider | paper text, abstract, **your `profile.md`**, and a short list of titles you recently read | per summary |
 
 That last row is the one people miss. The model receives your research profile and a
 little reading context so it can write "what is new to you" instead of a generic

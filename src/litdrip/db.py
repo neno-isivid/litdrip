@@ -4,7 +4,7 @@ import sqlite3
 from datetime import datetime, timezone
 from pathlib import Path
 
-from .util import DATA_DIR, as_json, from_json
+from .util import DATA_DIR, as_json
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS papers (
@@ -48,22 +48,19 @@ CREATE INDEX IF NOT EXISTS idx_papers_digest ON papers(digest_date);
 CREATE INDEX IF NOT EXISTS idx_papers_title_key ON papers(title_key);
 CREATE INDEX IF NOT EXISTS idx_papers_doi ON papers(doi);
 
-CREATE TABLE IF NOT EXISTS ratings (
-    paper_id   TEXT PRIMARY KEY,
-    relevance  INTEGER,
-    interest   INTEGER,
-    note       TEXT,
-    source_file TEXT,
-    updated_at TEXT
-);
-
-CREATE TABLE IF NOT EXISTS ratings_history (
-    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+CREATE TABLE IF NOT EXISTS saves (
+    item_key   TEXT PRIMARY KEY,
+    doi        TEXT,
+    title      TEXT,
+    item_type  TEXT,
+    collections TEXT,
+    creators   TEXT,
+    is_read    INTEGER DEFAULT 0,
+    date_added TEXT,
     paper_id   TEXT,
-    relevance  INTEGER,
-    interest   INTEGER,
-    updated_at TEXT
+    seen_at    TEXT
 );
+CREATE INDEX IF NOT EXISTS idx_saves_paper ON saves(paper_id);
 
 CREATE TABLE IF NOT EXISTS meta (
     key   TEXT PRIMARY KEY,
@@ -110,6 +107,9 @@ def _migrate(conn: sqlite3.Connection) -> None:
     ):
         if col not in cols:
             conn.execute(f"ALTER TABLE papers ADD COLUMN {col} {decl}")
+    save_cols = {row[1] for row in conn.execute("PRAGMA table_info(saves)")}
+    if save_cols and "creators" not in save_cols:
+        conn.execute("ALTER TABLE saves ADD COLUMN creators TEXT")
     conn.commit()
 
 
@@ -244,32 +244,12 @@ def delivered(conn, since: str | None = None):
 
 def author_history(conn, author_name: str, limit: int = 3):
     rows = conn.execute(
-        """SELECT p.*, r.relevance FROM papers p LEFT JOIN ratings r ON r.paper_id = p.id
-           WHERE p.authors LIKE ? AND p.digest_date IS NOT NULL AND p.id NOT IN (SELECT id FROM papers WHERE 0)
-           ORDER BY p.published DESC LIMIT ?""",
+        """SELECT * FROM papers
+           WHERE authors LIKE ? AND digest_date IS NOT NULL
+           ORDER BY published DESC LIMIT ?""",
         (f"%{author_name}%", limit),
     ).fetchall()
     return rows
-
-
-def upsert_rating(conn, pid, relevance, interest, source_file, note=""):
-    prev = conn.execute("SELECT * FROM ratings WHERE paper_id=?", (pid,)).fetchone()
-    if prev and prev["relevance"] == relevance and prev["interest"] == interest:
-        return False
-    conn.execute(
-        """INSERT INTO ratings (paper_id, relevance, interest, note, source_file, updated_at)
-           VALUES (?,?,?,?,?,?)
-           ON CONFLICT(paper_id) DO UPDATE SET
-             relevance=excluded.relevance, interest=excluded.interest, note=excluded.note,
-             source_file=excluded.source_file, updated_at=excluded.updated_at""",
-        (pid, relevance, interest, note, source_file, utc_now()),
-    )
-    conn.execute(
-        "INSERT INTO ratings_history (paper_id, relevance, interest, updated_at) VALUES (?,?,?,?)",
-        (pid, relevance, interest, utc_now()),
-    )
-    conn.commit()
-    return True
 
 
 def set_zotero_key(conn, pid: str, key: str) -> None:
@@ -280,50 +260,24 @@ def set_zotero_key(conn, pid: str, key: str) -> None:
     conn.commit()
 
 
-def clear_rating(conn, pid) -> bool:
-    row = conn.execute("SELECT 1 FROM ratings WHERE paper_id=?", (pid,)).fetchone()
-    if not row:
-        return False
-    conn.execute("DELETE FROM ratings WHERE paper_id=?", (pid,))
+def upsert_save(conn, item: dict, seen_at: str | None = None) -> None:
+    conn.execute(
+        """INSERT INTO saves (item_key, doi, title, item_type, collections, creators, is_read,
+               date_added, paper_id, seen_at)
+           VALUES (?,?,?,?,?,?,?,?,?,?)
+           ON CONFLICT(item_key) DO UPDATE SET
+             doi=excluded.doi, title=excluded.title, item_type=excluded.item_type,
+             collections=excluded.collections, creators=excluded.creators,
+             is_read=excluded.is_read, date_added=excluded.date_added,
+             paper_id=excluded.paper_id, seen_at=excluded.seen_at""",
+        (
+            item["item_key"], item.get("doi"), item.get("title"), item.get("item_type"),
+            as_json(item.get("collections") or []), as_json(item.get("creators") or []),
+            1 if item.get("is_read") else 0, item.get("date_added"), item.get("paper_id"),
+            seen_at or utc_now(),
+        ),
+    )
     conn.commit()
-    return True
-
-
-def topic_affinity(conn, min_n: int = 3) -> dict[str, float]:
-    """Multiplier per topic from your own ratings. 1.0 means no opinion yet."""
-    rows = conn.execute(
-        """SELECT p.topic_ids, r.relevance FROM ratings r JOIN papers p ON p.id = r.paper_id
-           WHERE r.relevance IS NOT NULL"""
-    ).fetchall()
-    scores: dict[str, list[int]] = {}
-    for row in rows:
-        for topic in from_json(row["topic_ids"], []):
-            scores.setdefault(topic, []).append(int(row["relevance"]))
-    out = {}
-    for topic, vals in scores.items():
-        if len(vals) >= min_n:
-            mean = sum(vals) / len(vals)
-            out[topic] = max(0.8, min(1.2, 0.85 + 0.075 * mean))
-    return out
-
-
-def author_affinity(conn, min_n: int = 2) -> dict[str, float]:
-    rows = conn.execute(
-        """SELECT p.authors, r.relevance FROM ratings r JOIN papers p ON p.id = r.paper_id
-           WHERE r.relevance IS NOT NULL"""
-    ).fetchall()
-    import json
-
-    scores: dict[str, list[int]] = {}
-    for row in rows:
-        for name in json.loads(row["authors"] or "[]"):
-            scores.setdefault(name, []).append(int(row["relevance"]))
-    out = {}
-    for name, vals in scores.items():
-        if len(vals) >= min_n:
-            mean = sum(vals) / len(vals)
-            out[name] = max(0.75, min(1.25, 0.8 + 0.09 * mean))
-    return out
 
 
 def log_run(conn, started, ok, fetched, new, deep, headline, stretch, model, note=""):

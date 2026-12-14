@@ -14,8 +14,8 @@ your Zotero API key into every HTML digest so the page can talk to the API direc
 file you share, sync to a public folder or commit then contains that key. Keep those
 digests private, or rotate the key at <https://zotero.org/settings/keys> if one escapes.
 
-**Digests are written to a folder you choose.** They contain the papers you read, your
-notes and your ratings. Treat that folder as personal data, not as something to publish.
+**Digests are written to a folder you choose.** They contain the papers you read and the
+notes you keep in them. Treat that folder as personal data, not as something to publish.
 
 **API keys live in `~/.litdrip/config/settings.local.yaml`** (created with mode 0600) or
 in environment variables. They are never sent anywhere except the service they belong to.

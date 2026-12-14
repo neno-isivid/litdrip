@@ -423,22 +423,6 @@ def _attach(zot, conn, paper, parent_key: str, cfg) -> None:
         log.warning("pdf attach failed: %s", exc)
 
 
-def push_rated(conn, cfg, min_relevance: int | None = None) -> dict:
-    if not configured(cfg):
-        return {"pushed": 0, "skipped": 0, "failed": 0, "configured": False}
-    block = _cfg_block(cfg)
-    threshold = int(min_relevance or block.get("auto_add_min_relevance") or 4)
-    rows = conn.execute(
-        """SELECT p.* FROM papers p JOIN ratings r ON r.paper_id = p.id
-           WHERE r.relevance >= ? AND p.zotero_key IS NULL""",
-        (threshold,),
-    ).fetchall()
-    papers = [dict(r) for r in rows]
-    stats = push_papers(conn, cfg, papers, upload_pdf=bool(block.get("upload_pdf")), dry_run=False)
-    stats["configured"] = True
-    return stats
-
-
 def scan_downloads(conn, cfg, dry_run: bool = False) -> dict:
     block = _cfg_block(cfg)
     watch = Path(str(block.get("watch_dir") or "~/Downloads")).expanduser()
