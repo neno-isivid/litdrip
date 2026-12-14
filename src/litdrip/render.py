@@ -20,9 +20,14 @@ ALLOWED_ATTRS = {
 ALLOWED_PROTOCOLS = ["http", "https", "mailto"]
 
 
+def _day_month(value: date) -> str:
+    """Portable "8 Dec": %-d is a glibc extension that Windows rejects."""
+    return f"{value.day} {value.strftime('%b')}"
+
+
 def _fmt_date(value: str) -> str:
     try:
-        return date.fromisoformat(value).strftime("%-d %b")
+        return _day_month(date.fromisoformat(value))
     except Exception:
         return value or ""
 
@@ -92,10 +97,10 @@ def render_markdown(day: date, deep: list[dict], headlines: list[dict], headline
                     window_start: date, note: str = "") -> str:
     total = len(deep) + len(headlines) + len(stretch)
     head = [
-        f"# What to read — {day.strftime('%a %-d %b %Y')}",
+        f"# What to read — {day.strftime('%a')} {day.day} {day.strftime('%b %Y')}",
         "",
         f"`{len(deep)} deep · {len(stretch)} stretch · {len(headlines)} one-liners` · "
-        f"window {window_start.strftime('%-d %b')}–{day.strftime('%-d %b')} · built {generated_at}",
+        f"window {_day_month(window_start)}–{_day_month(day)} · built {generated_at}",
         "",
     ]
     if note:
