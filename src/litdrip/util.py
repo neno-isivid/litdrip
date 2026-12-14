@@ -56,7 +56,9 @@ def setup_logging(verbose: bool = False) -> None:
     handler.setLevel(level)
     logging.getLogger().addHandler(handler)
     logging.getLogger("httpx").setLevel(logging.WARNING)
+    logging.getLogger("httpx2").setLevel(logging.WARNING)
     logging.getLogger("httpcore").setLevel(logging.WARNING)
+    logging.getLogger("urllib3").setLevel(logging.WARNING)
 
 
 def load_yaml(name: str) -> dict:

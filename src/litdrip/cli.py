@@ -13,7 +13,7 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import date, timedelta
 from pathlib import Path
 
-from . import db, ratings, render
+from . import db, render
 from .fulltext import fetch_fulltext
 from .llm import opencode_binary
 from .score import compute_novelty, score_papers, select
@@ -117,6 +117,18 @@ def fetch_sources(conn, cfg) -> dict:
 # ---------------------------------------------------------------- scoring
 
 
+def _topic_weights(conn, cfg) -> dict[str, float]:
+    """Multipliers from Zotero saves; 1.0 means no opinion yet."""
+    try:
+        from . import interest
+
+        if interest.enabled(cfg):
+            return interest.merged_affinity(conn, cfg)
+    except Exception as exc:
+        log.warning("save signal skipped: %s", exc)
+    return {}
+
+
 def score_candidates(conn, cfg) -> list[dict]:
     start_day, end_day = date_range_days(int(cfg.get("window_days", 5)), today(cfg))
     topics = topics_config()
@@ -133,9 +145,10 @@ def score_candidates(conn, cfg) -> list[dict]:
         topics["stretch"],
         journals_config()["journals"],
         authors,
-        db.topic_affinity(conn),
-        db.author_affinity(conn),
+        _topic_weights(conn, cfg),
+        {},
         date.fromisoformat(end_day),
+        authors_config()["labs"],
     )
     history = db.delivered(conn, since=(date.fromisoformat(end_day) - timedelta(days=400)).isoformat())
     novelty = compute_novelty(history, scored)
@@ -156,8 +169,7 @@ def build_context(conn, paper: dict, cfg, stretch: bool) -> dict:
     nearest_rows = []
     for title in (paper.get("novelty_titles") or [])[:3]:
         row = conn.execute(
-            """SELECT p.title, p.published, r.relevance FROM papers p
-               LEFT JOIN ratings r ON r.paper_id = p.id WHERE p.title = ? LIMIT 1""",
+            "SELECT title, published FROM papers WHERE title = ? LIMIT 1",
             (title,),
         ).fetchone()
         if row:
@@ -167,10 +179,9 @@ def build_context(conn, paper: dict, cfg, stretch: bool) -> dict:
     if paper.get("matched_author_name"):
         surname = paper["matched_author_name"].split()[-1]
         rows = conn.execute(
-            """SELECT p.title, p.published, r.relevance FROM papers p
-               LEFT JOIN ratings r ON r.paper_id = p.id
-               WHERE p.authors LIKE ? AND p.id != ? AND p.digest_date IS NOT NULL
-               ORDER BY p.published DESC LIMIT 3""",
+            """SELECT title, published FROM papers
+               WHERE authors LIKE ? AND id != ? AND digest_date IS NOT NULL
+               ORDER BY published DESC LIMIT 3""",
             (f"%{surname}%", paper["id"]),
         ).fetchall()
         author_rows = [dict(r) for r in rows]
@@ -401,8 +412,6 @@ def build_day(conn, cfg, limit: int | None = None, summarize: bool = True) -> di
     md_text = render.render_markdown(
         day, deep, headlines, headline_lines, stretch, summaries, now_iso(cfg), window_start, note
     )
-    out_dir, _ = digest_paths(cfg)
-    md_text = _apply_ticks(md_text, out_dir / f"{day.isoformat()}.md")
     html_text = html_for(cfg, conn, day, md_text, deep + stretch)
 
     for paper in deep:
@@ -469,35 +478,6 @@ def cmd_write(args) -> int:
     return 0
 
 
-def _ticked_line(relevance: int | None, interest: int | None) -> str:
-    def boxes(value):
-        return "  ".join(f"[{'x' if value == i else ' '}]{i}" for i in range(1, 6))
-
-    return f"Relevance  {boxes(relevance)}     Interest  {boxes(interest)}"
-
-
-def _apply_ticks(md_text: str, path: Path) -> str:
-    """Carry ticked boxes over when a digest is re-rendered."""
-    if not path.exists():
-        return md_text
-    try:
-        ticks = ratings.parse_file(path)
-    except Exception:
-        return md_text
-    for pid, relevance, interest in ticks:
-        if not relevance and not interest:
-            continue
-        marker = f"<!-- litdrip:{pid} -->"
-        start = md_text.find(marker)
-        if start < 0:
-            continue
-        end = md_text.find("<!-- litdrip:", start + len(marker))
-        block = md_text[start:end if end > 0 else len(md_text)]
-        block = re.sub(r"(?m)^Relevance .*$", _ticked_line(relevance, interest), block, count=1)
-        md_text = md_text[:start] + block + (md_text[end:] if end > 0 else "")
-    return md_text
-
-
 def _day_papers(conn, day):
     rows = conn.execute(
         "SELECT * FROM papers WHERE digest_date = ? AND tier IS NOT NULL ORDER BY score DESC",
@@ -512,7 +492,7 @@ def _day_papers(conn, day):
 
 
 def rebuild(conn, cfg, day: date) -> Path | None:
-    """Re-render a stored day from the database, keeping whatever ticks exist."""
+    """Re-render a stored day from the database."""
     papers = _day_papers(conn, day)
     if not papers:
         return None
@@ -526,8 +506,6 @@ def rebuild(conn, cfg, day: date) -> Path | None:
         day, deep, headlines, headline_lines, stretch, summaries, now_iso(cfg),
         day - timedelta(days=int(cfg.get("window_days", 5))), "",
     )
-    out, _ = digest_paths(cfg)
-    md_text = _apply_ticks(md_text, out / f"{day.isoformat()}.md")
     html_text = html_for(cfg, conn, day, md_text, deep + stretch)
     local, _synced = publish(cfg, day, md_text, html_text)
     print(f"deep {len(deep)} · stretch {len(stretch)} · headlines {len(headlines)} -> {local}")
@@ -577,32 +555,18 @@ def cmd_resummarize(args) -> int:
     return 0
 
 
-def cmd_rate(args) -> int:
-    cfg = settings()
-    conn = db.connect()
-    out_root, sync_root = digest_roots(cfg)
-    stats = ratings.ingest(conn, [sync_root, out_root])
-    print(f"{stats['rated']} ratings across {stats['papers']} papers ({stats['updated']} changed)")
-    return 0
-
-
 def cmd_run(args) -> int:
     cfg = settings()
     conn = db.connect()
     started = now_iso(cfg)
-    out_root, sync_root = digest_roots(cfg)
-    stats = ratings.ingest(conn, [sync_root, out_root])
-    if stats["updated"]:
-        log.info("ingested %s ratings", stats["updated"])
     try:
-        from . import zotero
+        from . import interest
 
-        if zotero.configured(cfg):
-            pushed = zotero.push_rated(conn, cfg)
-            if pushed.get("pushed"):
-                log.info("pushed %s papers to Zotero", pushed["pushed"])
+        if interest.enabled(cfg):
+            seen = interest.sync(conn, cfg)
+            log.info("zotero saves: %s matched of %s", seen["matched"], seen["items"])
     except Exception as exc:
-        log.warning("zotero step skipped: %s", exc)
+        log.warning("zotero save sync skipped: %s", exc)
 
     counts = fetch_sources(conn, cfg)
     result = build_day(conn, cfg, summarize=not args.no_summarize)
@@ -622,39 +586,15 @@ def cmd_stats(args) -> int:
     delivered = conn.execute(
         "SELECT COUNT(*) c FROM papers WHERE digest_date IS NOT NULL"
     ).fetchone()["c"]
-    rated = conn.execute(
-        """SELECT COUNT(*) c, AVG(ratings.relevance) r, AVG(ratings.interest) i
-           FROM ratings WHERE relevance IS NOT NULL"""
-    ).fetchone()
-    print(f"papers in db: {papers}   delivered: {delivered}   rated: {rated['c']}")
-    if rated["c"]:
-        print(f"mean relevance {rated['r']:.2f}/5   mean interest {rated['i']:.2f}/5")
+    print(f"papers in db: {papers}   delivered: {delivered}")
 
-    by_author = conn.execute(
-        """SELECT p.authors, r.relevance FROM ratings r JOIN papers p ON p.id = r.paper_id
-           WHERE r.relevance IS NOT NULL"""
-    ).fetchall()
-    import json
-    from collections import defaultdict
-
-    tally: dict[str, list[int]] = defaultdict(list)
-    for row in by_author:
-        for name in json.loads(row["authors"] or "[]"):
-            tally[name].append(row["relevance"])
-    ranked = sorted(
-        ((n, v) for n, v in tally.items() if len(v) >= 2),
-        key=lambda kv: (sum(kv[1]) / len(kv[1]), len(kv[1])),
-        reverse=True,
-    )
-    for name, vals in ranked[:8]:
-        print(f"  {sum(vals) / len(vals):.1f}/5  ({len(vals)} papers)  {name}")
-
-    aff = db.topic_affinity(conn)
-    if aff:
-        print("topic affinity:", ", ".join(f"{k} {v:.2f}" for k, v in sorted(aff.items())))
-    aff = db.author_affinity(conn)
-    if aff:
-        print("author affinity:", ", ".join(f"{k} {v:.2f}" for k, v in sorted(aff.items())))
+    saves = conn.execute("SELECT COUNT(*) c, SUM(paper_id IS NOT NULL) m FROM saves").fetchone()
+    if saves["c"]:
+        print(f"zotero saves: {saves['c']} in the want-to-read and read folders "
+              f"({saves['m'] or 0} from digests)")
+        print("run `litdrip interest` for the per-topic rates")
+    else:
+        print("zotero saves: none yet (run `litdrip interest` once Zotero is set up)")
 
     print("\nrecent runs:")
     for run in conn.execute("SELECT * FROM runs ORDER BY id DESC LIMIT 6").fetchall():
@@ -674,8 +614,8 @@ def cmd_zotero(args) -> int:
               '  library_id: "1234567"   # zotero.org/settings/keys\n'
               "  library_type: user\n"
               '  api_key: "..."\n'
-              '  collection: "Want to read from digest"\n'
-              "  auto_add_min_relevance: 4\n"
+              '  collection: "00_want to read"\n'
+              '  read_collection: "01_read"\n'
               "  upload_pdf: false\n")
         return 1
 
@@ -710,17 +650,8 @@ def cmd_zotero(args) -> int:
             f"SELECT * FROM papers WHERE id IN ({','.join('?' * len(ids))})", ids)] if ids else []
         stats = zotero.push_papers(conn, cfg, rows, upload_pdf=bool(args.pdf), dry_run=args.dry_run)
     else:
-        if args.dry_run:
-            block = cfg.get("zotero") or {}
-            threshold = int(block.get("auto_add_min_relevance") or 4)
-            rows = conn.execute(
-                """SELECT p.* FROM papers p JOIN ratings r ON r.paper_id = p.id
-                   WHERE r.relevance >= ? AND p.zotero_key IS NULL""",
-                (threshold,),
-            ).fetchall()
-            stats = zotero.push_papers(conn, cfg, [dict(r) for r in rows], dry_run=True)
-        else:
-            stats = zotero.push_rated(conn, cfg)
+        print("name the papers to send, e.g. `litdrip zotero 4,7` (numbers from `litdrip list`)")
+        return 1
 
     print(f"pushed {stats['pushed']} · skipped {stats['skipped']} · failed {stats['failed']}"
           + ("  (dry run, nothing sent)" if stats.get("dry_run") else ""))
@@ -807,36 +738,22 @@ def _number_map(day: date, cfg) -> tuple[dict[int, str], Path | None]:
     return mapping, path
 
 
-def cmd_rate_set(args) -> int:
-    """Rate by digest number, e.g. litdrip rate-set 4:5:3 7:2:1  (number:relevance:interest)."""
+def cmd_interest(args) -> int:
+    from . import interest
+
     cfg = settings()
     conn = db.connect()
-    day = date.fromisoformat(args.date) if args.date else today(cfg)
-    mapping, path = _number_map(day, cfg)
-    if not mapping:
-        print(f"no digest for {day.isoformat()}")
+    if not interest.enabled(cfg):
+        print("Zotero is not configured; add the zotero block to config/settings.local.yaml")
         return 1
-    saved = 0
-    for token in args.ratings:
-        parts = re.split(r"[:/]", token)
-        if len(parts) < 2 or not parts[0].strip().isdigit():
-            print(f"skip {token!r}: expected number:relevance:interest")
-            continue
-        number = int(parts[0])
-        relevance = int(parts[1]) if parts[1].strip().isdigit() else None
-        interest = int(parts[2]) if len(parts) > 2 and parts[2].strip().isdigit() else None
-        pid = mapping.get(number)
-        if not pid:
-            print(f"skip {token!r}: no paper number {number}")
-            continue
-        if relevance and not 1 <= relevance <= 5 or interest and not 1 <= interest <= 5:
-            print(f"skip {token!r}: scores are 1-5")
-            continue
-        db.upsert_rating(conn, pid, relevance, interest, "chat")
-        saved += 1
-        print(f"{number}: relevance {relevance or '-'}, interest {interest or '-'}")
-    print(f"{saved} ratings saved")
-    return 0 if saved else 1
+    if not args.no_pull:
+        seen = interest.sync(conn, cfg)
+        print(f"pulled {seen['items']} items from the want-to-read and read folders "
+              f"· {seen['matched']} match a digest paper · {seen['read']} read"
+              + (f" · {seen['dropped']} out-of-scope or deleted rows dropped" if seen.get("dropped") else "")
+              + "\n")
+    interest.print_report(interest.report(conn, cfg, days=args.days))
+    return 0
 
 
 def cmd_expand(args) -> int:
@@ -1095,8 +1012,10 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--date", default=None, help="YYYY-MM-DD, default today")
     p.set_defaults(func=cmd_resummarize)
 
-    p = sub.add_parser("rate", help="read ticked ratings out of the digests")
-    p.set_defaults(func=cmd_rate)
+    p = sub.add_parser("interest", help="read interest from your Zotero saves instead of ticks")
+    p.add_argument("--days", type=int, default=7, help="window for the recent-saves list")
+    p.add_argument("--no-pull", action="store_true", help="report from the last sync only")
+    p.set_defaults(func=cmd_interest)
 
     p = sub.add_parser("run", help="full daily run")
     p.add_argument("--no-summarize", action="store_true")
@@ -1108,8 +1027,8 @@ def main(argv: list[str] | None = None) -> int:
     p = sub.add_parser("list", help="numbering of the latest digest")
     p.set_defaults(func=cmd_list)
 
-    p = sub.add_parser("zotero", help="send rated papers to your Zotero library")
-    p.add_argument("numbers", nargs="*", type=int, help="digest numbers; empty means everything rated 4+")
+    p = sub.add_parser("zotero", help="send papers from the digest to your Zotero library")
+    p.add_argument("numbers", nargs="*", type=int, help="digest numbers, e.g. 4 7")
     p.add_argument("--dry-run", action="store_true", help="show what would be sent")
     p.add_argument("--check", action="store_true", help="test the credentials and collection")
     p.add_argument("--pdf", action="store_true", help="also download and attach the open-access PDF")
@@ -1126,11 +1045,6 @@ def main(argv: list[str] | None = None) -> int:
 
     p = sub.add_parser("install-watcher", help="run watch-pdfs whenever Downloads changes (macOS)")
     p.set_defaults(func=cmd_install_watcher)
-
-    p = sub.add_parser("rate-set", help="rate by digest number (number:relevance:interest)")
-    p.add_argument("ratings", nargs="+", help="e.g. 4:5:3 7:2:1")
-    p.add_argument("--date", default=None)
-    p.set_defaults(func=cmd_rate_set)
 
     p = sub.add_parser("expand", help="write up papers you asked for")
     p.add_argument("numbers", help="numbers from the digest, e.g. '12,17'")

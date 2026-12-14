@@ -31,7 +31,7 @@ INSTRUCTIONS
 - Be concrete. A negative or incremental result should be said plainly.
 - The last section is context, not advice. State what is new relative to prior work and what the paper does and does not establish. No second person, no "you should", no "worth reading/skimming", no verdict on whether it is useful to them. They draw that conclusion themselves.
 - Only refer to studies that appear in the material above (the reader's closest prior reads, earlier papers by this author, or citations visible in the excerpt). Do not name other authors or papers from memory; if no prior work is visible, describe it generically.
-- Never add a Relevance/Interest rating, a read-likelihood verdict, or a closing offer. The digest template adds those.
+- Never add a Relevance/Interest score, a read-likelihood verdict, or a closing offer. The digest template adds nothing after your text: stop when the third section ends.
 
 OUTPUT FORMAT — exactly these three bold labels, no title, no preamble, no code fences:
 **Gist**
@@ -137,20 +137,12 @@ def build_deep_prompt(paper: dict, ctx: dict, fulltext: str = "", depth: str = "
     if nearest:
         context_lines.append("CLOSEST THINGS THEY HAVE ALREADY READ:")
         for row in nearest:
-            rating = row.get("relevance")
-            context_lines.append(
-                f"- {row.get('title','')} ({row.get('published','')})"
-                + (f" — rated {rating}/5" if rating else " — unrated")
-            )
+            context_lines.append(f"- {row.get('title','')} ({row.get('published','')})")
     author_rows = ctx.get("author_rows") or []
     if author_rows:
         context_lines.append("\nEARLIER WORK BY THIS AUTHOR IN THEIR DIGEST:")
         for row in author_rows:
-            rating = row.get("relevance")
-            context_lines.append(
-                f"- {row.get('title','')} ({row.get('published','')})"
-                + (f" — rated {rating}/5" if rating else " — unrated")
-            )
+            context_lines.append(f"- {row.get('title','')} ({row.get('published','')})")
     if ctx.get("stretch"):
         context_lines.append(
             "\nThis one is a stretch pick: outside their usual reading. In the last section, say which field "

@@ -19,8 +19,6 @@ ALLOWED_ATTRS = {
 }
 ALLOWED_PROTOCOLS = ["http", "https", "mailto"]
 
-RATING_BLOCK = "Relevance  [ ]1  [ ]2  [ ]3  [ ]4  [ ]5     Interest  [ ]1  [ ]2  [ ]3  [ ]4  [ ]5"
-
 
 def _fmt_date(value: str) -> str:
     try:
@@ -85,7 +83,7 @@ def _deep_block(index: int, paper: dict, summary: str, extra_note: str = "") -> 
     if extra_note:
         lines += [f"> {extra_note}", ""]
     body = _clean(summary) if summary and summary.strip() else "_Summary unavailable — model returned nothing._"
-    lines += [body, "", RATING_BLOCK, "", _links(paper), ""]
+    lines += [body, "", _links(paper), ""]
     return "\n".join(lines)
 
 
@@ -98,9 +96,6 @@ def render_markdown(day: date, deep: list[dict], headlines: list[dict], headline
         "",
         f"`{len(deep)} deep · {len(stretch)} stretch · {len(headlines)} one-liners` · "
         f"window {window_start.strftime('%-d %b')}–{day.strftime('%-d %b')} · built {generated_at}",
-        "",
-        "Tick one number under Relevance and one under Interest — one tap per axis, on any device. "
-        "The next run reads them and shifts what it shows you.",
         "",
     ]
     if note:
@@ -152,7 +147,7 @@ def render_markdown(day: date, deep: list[dict], headlines: list[dict], headline
     footer = [
         "---",
         "",
-        f"_{total} papers in this digest. Counts, sources and all your ratings live in `data/litdrip.db`._",
+        f"_{total} papers in this digest. Counts and sources live in `data/litdrip.db`._",
         "",
     ]
     return "\n".join(head + body + footer)
@@ -176,7 +171,6 @@ a { color:#0b5cad; text-decoration:none; border-bottom:1px solid rgba(11,92,173,
 hr { border:0; border-top:1px solid rgba(127,127,127,.25); margin:2rem 0; }
 blockquote { margin:.8rem 0; padding:.3rem .9rem; border-left:3px solid rgba(127,127,127,.35); color:inherit; opacity:.85; }
 strong { font-weight:650; }
-.rating { font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:.8rem; opacity:.75; white-space:pre-wrap; }
 nav { font-size:.82rem; opacity:.7; margin-bottom:1.4rem; }
 .sub { opacity:.65; font-size:.85rem; }
 .hint { font-size:.72rem; opacity:.6; margin-left:.35rem; }
@@ -289,13 +283,6 @@ def render_html(md_text: str, title: str, nav: str = "", zotero: dict | None = N
     import markdown as md
 
     text = md_text
-    # ratings belong to the markdown; the page is read-only
-    text = re.sub(r"(?m)^Relevance\s+\[ \]1.*$", "", text)
-    text = text.replace(
-        "Tick one number under Relevance and one under Interest — one tap per axis, on any device. "
-        "The next run reads them and shifts what it shows you.",
-        "Read-only view. Tick the boxes in the .md file; the next run reads them and shifts what it shows you.",
-    )
     payload = None
     if zotero and zotero.get("items"):
         payload = zotero
