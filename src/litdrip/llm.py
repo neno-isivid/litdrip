@@ -6,9 +6,11 @@ import os
 import shutil
 import subprocess
 import sys
+from datetime import datetime, timezone
 from pathlib import Path
 
 import httpx
+import yaml
 
 from .util import DATA_DIR, ROOT, log
 
@@ -63,6 +65,81 @@ def _openai_config(cfg) -> tuple[str, str]:
     return base.rstrip("/"), key
 
 
+LOCAL_HOSTS = ("localhost", "127.0.0.1", "0.0.0.0", "host.docker.internal")
+OPENCODE_ENDPOINT = "the provider opencode routes to (not set by litdrip)"
+
+
+class ConsentRequired(RuntimeError):
+    """Paper text would leave this computer and the user has not confirmed that yet."""
+
+
+class AuthError(RuntimeError):
+    """The endpoint rejected the API key. Retrying cannot help."""
+
+
+def destination(cfg=None) -> dict:
+    """Where the summary requests go, and whether that stays on this computer."""
+    cfg = cfg or _settings()
+    if provider_name(cfg) == "openai":
+        base, _ = _openai_config(cfg)
+        return {"provider": "openai", "endpoint": base,
+                "local": any(host in base for host in LOCAL_HOSTS)}
+    return {"provider": "opencode", "endpoint": OPENCODE_ENDPOINT, "local": False}
+
+
+def disclosure(dest: dict) -> list[str]:
+    if dest["local"]:
+        return [f"Summaries go to {dest['endpoint']}, a local endpoint. Nothing leaves this computer."]
+    return [
+        f"Each summary sends data to {dest['endpoint']}, a third-party service:",
+        "  - the title, authors and abstract of the paper",
+        "  - the full text, if the article opens without a login (turn off with `fulltext: false`)",
+        "  - your profile.md and the titles of papers you recently read",
+        "Search queries go to OpenAlex, arXiv and RSS in every case. That is not changed by this.",
+        "Full text is kept only if it opens without a login; institutional or licensed access is never used.",
+        "Recommended: run a local model (Ollama, LM Studio) or use a provider you trust, set with",
+        "`llm.provider: openai` and its base URL in config/settings.local.yaml.",
+    ]
+
+
+def consent_entry(dest: dict) -> dict:
+    return {"provider": dest["provider"], "endpoint": dest["endpoint"],
+            "accepted_at": datetime.now(timezone.utc).isoformat(timespec="seconds")}
+
+
+def consent_recorded(cfg, dest: dict) -> bool:
+    record = cfg.get("llm_consent") or {}
+    return record.get("provider") == dest["provider"] and record.get("endpoint") == dest["endpoint"]
+
+
+def require_consent(cfg=None) -> None:
+    cfg = cfg or _settings()
+    dest = destination(cfg)
+    if dest["local"] or consent_recorded(cfg, dest):
+        return
+    raise ConsentRequired(
+        f"Summaries would send paper text to {dest['endpoint']}. "
+        "Review that with `litdrip consent`, or point llm.provider at a local endpoint."
+    )
+
+
+def record_consent(cfg=None) -> dict:
+    from . import util
+
+    cfg = cfg or _settings()
+    dest = destination(cfg)
+    path = util.CONFIG_DIR / "settings.local.yaml"
+    data = yaml.safe_load(path.read_text(encoding="utf-8")) if path.exists() else {}
+    data = dict(data or {})
+    data["llm_consent"] = consent_entry(dest)
+    path.write_text(yaml.safe_dump(data, sort_keys=False), encoding="utf-8")
+    try:
+        os.chmod(path, 0o600)
+    except OSError:
+        pass
+    return data["llm_consent"]
+
+
 def _run_openai(prompt: str, model: str, fallback: str | None, timeout: int, cfg) -> str:
     base, key = _openai_config(cfg)
     local = any(host in base for host in ("localhost", "127.0.0.1", "0.0.0.0", "host.docker.internal"))
@@ -85,7 +162,7 @@ def _run_openai(prompt: str, model: str, fallback: str | None, timeout: int, cfg
                 with httpx.Client(timeout=timeout) as client:
                     resp = client.post(f"{base}/chat/completions", headers=headers, json={**body, "model": candidate})
                 if resp.status_code == 401:
-                    raise RuntimeError("the model API rejected the key (401)")
+                    raise AuthError("the model API rejected the key (401); check llm.api_key")
                 if resp.status_code >= 400:
                     log.warning("model %s -> HTTP %s: %s", candidate, resp.status_code, resp.text[:160])
                     break
@@ -94,6 +171,8 @@ def _run_openai(prompt: str, model: str, fallback: str | None, timeout: int, cfg
                 if text.strip():
                     return text.strip()
                 log.warning("model %s returned nothing (try %s)", candidate, attempt)
+            except AuthError:
+                raise
             except Exception as exc:
                 log.warning("model %s failed (try %s): %s", candidate, attempt, str(exc)[:160])
     raise RuntimeError("the model returned nothing; check `litdrip doctor --llm`")
@@ -115,6 +194,7 @@ def _prompt_file(prompt: str) -> tuple[str, str]:
 
 def run_llm(prompt: str, model: str, fallback: str | None, timeout: int = 420) -> str:
     cfg = _settings()
+    require_consent(cfg)
     if provider_name(cfg) == "openai":
         return _run_openai(prompt, model, fallback, timeout, cfg)
 

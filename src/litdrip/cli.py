@@ -15,7 +15,15 @@ from pathlib import Path
 
 from . import db, render
 from .fulltext import fetch_fulltext
-from .llm import opencode_binary
+from .llm import (
+    ConsentRequired,
+    consent_recorded,
+    destination,
+    disclosure,
+    opencode_binary,
+    record_consent,
+    require_consent,
+)
 from .score import compute_novelty, score_papers, select
 from .sources import _client, fetch_arxiv, fetch_openalex, fetch_rss, normalize_openalex
 from .summarize import summarize_all, summarize_deep, summarize_headlines
@@ -330,6 +338,8 @@ def write_index(cfg, out: Path, sync: Path) -> None:
 
 
 def build_day(conn, cfg, limit: int | None = None, summarize: bool = True) -> dict:
+    if summarize:
+        require_consent(cfg)
     day = today(cfg)
     start_day, _ = date_range_days(int(cfg.get("window_days", 5)), day)
     window_start = date.fromisoformat(start_day)
@@ -442,6 +452,30 @@ def cmd_setup(args) -> int:
     return run_setup(args)
 
 
+def cmd_consent(args) -> int:
+    """Show what a hosted model receives and record the user's confirmation."""
+    cfg = settings()
+    dest = destination(cfg)
+    if dest["local"]:
+        print("\n".join(disclosure(dest)))
+        return 0
+    if consent_recorded(cfg, dest):
+        print(f"Already confirmed for {dest['endpoint']}. Nothing to do.")
+        return 0
+    print("\n".join(disclosure(dest)))
+    if not args.yes:
+        if not sys.stdin.isatty():
+            print("\nNot confirmed. Run `litdrip consent` in a terminal, or pass --yes.")
+            return 1
+        answer = input("\nSend summaries to this provider? [y/N] ").strip().lower()
+        if answer not in ("y", "yes"):
+            print("Not confirmed. Summaries stay off until you confirm.")
+            return 1
+    record_consent(cfg)
+    print(f"Recorded. Summaries may now be sent to {dest['endpoint']}.")
+    return 0
+
+
 def cmd_fetch(args) -> int:
     cfg = settings()
     conn = db.connect()
@@ -525,6 +559,7 @@ def cmd_render(args) -> int:
 def cmd_resummarize(args) -> int:
     """Rewrite the day's write-ups with the current prompt, then rebuild."""
     cfg = settings()
+    require_consent(cfg)
     conn = db.connect()
     day = date.fromisoformat(args.date) if args.date else today(cfg)
     papers = [p for p in _day_papers(conn, day) if p["tier"] in ("deep", "stretch")]
@@ -758,6 +793,7 @@ def cmd_interest(args) -> int:
 
 def cmd_expand(args) -> int:
     cfg = settings()
+    require_consent(cfg)
     conn = db.connect()
     out, sync = digest_paths(cfg)
     digests = sorted([p for p in out.glob("*.md") if not p.name.startswith("expanded")], reverse=True)
@@ -992,6 +1028,10 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--skip-preview", action="store_true", help="do not fetch a preview")
     p.set_defaults(func=cmd_setup)
 
+    p = sub.add_parser("consent", help="review and confirm what a hosted model receives")
+    p.add_argument("--yes", action="store_true", help="confirm without asking (for scripts)")
+    p.set_defaults(func=cmd_consent)
+
     p = sub.add_parser("fetch", help="pull new papers from OpenAlex, arXiv and RSS")
     p.set_defaults(func=cmd_fetch)
 
@@ -1031,7 +1071,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("numbers", nargs="*", type=int, help="digest numbers, e.g. 4 7")
     p.add_argument("--dry-run", action="store_true", help="show what would be sent")
     p.add_argument("--check", action="store_true", help="test the credentials and collection")
-    p.add_argument("--pdf", action="store_true", help="also download and attach the open-access PDF")
+    p.add_argument("--pdf", action="store_true", help="also download and attach the PDF, if it opens without a login")
     p.set_defaults(func=cmd_zotero)
 
     p = sub.add_parser("zotero-tidy", help="sort the Zotero collection into broad subcollections")
@@ -1069,6 +1109,9 @@ def main(argv: list[str] | None = None) -> int:
     ensure_home()
     try:
         return args.func(args)
+    except ConsentRequired as exc:
+        print(f"\n{exc}")
+        return 2
     except KeyboardInterrupt:
         return 130
 

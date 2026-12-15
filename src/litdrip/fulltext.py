@@ -10,6 +10,12 @@ import httpx
 from .util import cut, log, strip_html
 
 MIN_USEFUL = 2500
+PAYWALL_MARKERS = (
+    "purchase this article", "buy this article", "buy article", "rent this article",
+    "get access to this", "institutional login", "institutional access", "sign in to access",
+    "log in to access", "access denied", "subscribe to read", "you do not have access",
+)
+PAYWALL_MAX_CHARS = 8000  # a real article is longer; a login or purchase page is short
 MAX_BYTES = 20 * 1024 * 1024
 MAX_REDIRECTS = 5
 BLOCKED_SUFFIXES = (".local", ".internal", ".localhost", ".home.arpa")
@@ -109,14 +115,27 @@ def _html_text(content: bytes) -> str:
         return ""
 
 
+def is_paywall(text: str) -> bool:
+    """A login, purchase or access-denied page, which is short and says so near the top."""
+    head = text[:4000].lower()
+    return len(text) < PAYWALL_MAX_CHARS and any(marker in head for marker in PAYWALL_MARKERS)
+
+
+def usable(text: str) -> bool:
+    return len(text) >= MIN_USEFUL and not is_paywall(text)
+
+
 def fetch_fulltext(paper: dict, settings, client: httpx.Client) -> tuple[str, str]:
-    """Return (text, source_kind) where source_kind is fulltext|abstract."""
+    """Return (text, source_kind) where source_kind is fulltext|abstract.
+
+    Any PDF or article link is tried. The open-access flag is only used for logging: a copy
+    is accepted when it reads as an article without a login or purchase page.
+    """
     if not settings.get("fulltext", True):
         return "", "abstract"
     max_chars = int(settings.get("fulltext_max_chars", 50000))
     url = (paper.get("url") or "").strip()
     pdf = (paper.get("pdf_url") or "").strip()
-    is_oa = bool(paper.get("is_oa"))
     host = ""
     try:
         host = httpx.URL(url or pdf).host or ""
@@ -126,7 +145,7 @@ def fetch_fulltext(paper: dict, settings, client: httpx.Client) -> tuple[str, st
     candidates: list[tuple[str, str]] = []
     if pdf:
         candidates.append((pdf, "pdf"))
-    if is_oa and url and "pdf" not in url.lower():
+    if url and "pdf" not in url.lower():
         candidates.append((url, "html"))
 
     for target, kind in candidates:
@@ -140,7 +159,11 @@ def fetch_fulltext(paper: dict, settings, client: httpx.Client) -> tuple[str, st
             text = _html_text(content)
         text = strip_html(text) if kind == "html" else text
         text = text.replace("\x00", " ")
-        if len(text) >= MIN_USEFUL:
-            log.info("full text %s chars from %s", len(text), host or target)
+        if usable(text):
+            flagged = bool(paper.get("is_oa"))
+            log.info("full text %s chars from %s%s", len(text), host or target,
+                     "" if flagged else " (not flagged open access, but readable without a login)")
             return cut(text, max_chars), "fulltext"
+        log.debug("full text rejected from %s: %s", host or target,
+                  "login or purchase page" if is_paywall(text) else "too short")
     return "", "abstract"

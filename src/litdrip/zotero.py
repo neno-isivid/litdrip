@@ -399,10 +399,11 @@ def tidy_collection(conn, cfg, dry_run: bool = True, limit: int = 300) -> dict:
 
 
 def _attach(zot, conn, paper, parent_key: str, cfg) -> None:
-    """Best effort: download the open-access PDF and attach it to the item."""
+    """Best effort: download the PDF and attach it, but only if it really is a PDF."""
     try:
         import httpx
 
+        from .fulltext import _download
 
         url = paper.get("pdf_url")
         if not url:
@@ -413,9 +414,12 @@ def _attach(zot, conn, paper, parent_key: str, cfg) -> None:
         path = target / name
         if not path.exists():
             with httpx.Client(timeout=90, follow_redirects=True) as client:
-                resp = client.get(url)
-                resp.raise_for_status()
-                path.write_bytes(resp.content)
+                downloaded = _download(client, url)
+            if downloaded is None or not downloaded[0].startswith(b"%PDF"):
+                log.info("no PDF to attach for %s (the link needs a login or is not a PDF)",
+                         (paper.get("title") or "")[:60])
+                return
+            path.write_bytes(downloaded[0])
         result = zot.attachment_simple([str(path)], parent_key)
         if isinstance(result, dict) and result.get("failure"):
             log.warning("pdf attach failed: %s", str(result["failure"])[:160])

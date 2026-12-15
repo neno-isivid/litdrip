@@ -23,8 +23,9 @@ in environment variables. They are never sent anywhere except the service they b
 **Paper text goes to your model provider.** If you use a hosted model, the summary
 request includes the paper text, the abstract, your `profile.md` and a little context
 about recently read papers. Use a local model (Ollama, LM Studio) if that is not
-acceptable. Open-access papers are not automatically licensed for third-party model
-use; check the article licence and your provider's terms.
+acceptable. Before the first hosted call, setup asks you to confirm the disclosure; `litdrip
+consent` shows it again. A paper that opens without a login is not automatically licensed for
+third-party model use; check the article licence and your provider's terms.
 
 ## Scope
 
