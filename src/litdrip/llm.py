@@ -93,10 +93,10 @@ def disclosure(dest: dict) -> list[str]:
     return [
         f"Each summary sends data to {dest['endpoint']}, a third-party service:",
         "  - the title, authors and abstract of the paper",
-        "  - the open-access full text, if one is available (turn off with `fulltext: false`)",
+        "  - the full text, if the article opens without a login (turn off with `fulltext: false`)",
         "  - your profile.md and the titles of papers you recently read",
         "Search queries go to OpenAlex, arXiv and RSS in every case. That is not changed by this.",
-        "Full text is fetched only for open-access papers; institutional or licensed access is never used.",
+        "Full text is kept only if it opens without a login; institutional or licensed access is never used.",
         "Recommended: run a local model (Ollama, LM Studio) or use a provider you trust, set with",
         "`llm.provider: openai` and its base URL in config/settings.local.yaml.",
     ]

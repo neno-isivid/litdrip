@@ -13,7 +13,7 @@ flowchart LR
   B[arXiv<br/>preprints] --> D
   C[journal RSS<br/>freshness] --> D
   D --> E[rank<br/>topics · venue · authors · recency<br/>what you saved]
-  E --> F[full text<br/>open access only]
+  E --> F[full text<br/>when it opens without a login]
   F --> G[summarise<br/>gist · what they did · what is new]
   G --> H[YYYY-MM-DD.html<br/>YYYY-MM-DD.md]
   J[Zotero<br/>00_want to read · 01_read] --> E
@@ -107,7 +107,7 @@ existing day at the new depth.
 | [OpenAlex](https://openalex.org) | journals by ISSN, followed authors, keyword search across all publishers | free; an API key raises your daily budget |
 | [arXiv](https://arxiv.org) | preprints in your topics and by your authors | no key, no cost |
 | journal RSS | the newest items, a day or two before they reach OpenAlex | per-journal, optional |
-| publisher full text | the actual methods and numbers, when open access | natives for HESS/Copernicus, arXiv, PLOS, eLife |
+| publisher full text | the actual methods and numbers, when the article opens without a login | natives for HESS/Copernicus, arXiv, PLOS, eLife |
 
 A five-day window is deliberate: indexing lags publication, and a one-day window
 silently misses papers. Duplicates are impossible to accumulate because records are
@@ -188,16 +188,17 @@ to confirm. `litdrip consent` shows the same disclosure later. We recommend that
 your own model: a local one (Ollama, LM Studio) or a provider you trust, set with
 `llm.provider: openai` and its base URL. The free tier is convenient, not a recommendation.
 
-What leaves your computer: the search queries sent to OpenAlex/arXiv/RSS, the open-access
-paper text sent to whichever model you chose, and — for each summary — your `profile.md`
+What leaves your computer: the search queries sent to OpenAlex/arXiv/RSS, the paper text sent to whichever model you chose, and — for each summary — your `profile.md`
 plus a short list of titles you recently read, so the prose can say what is new to *you*. Nothing else. No telemetry, no account, no analytics. Details and the full
 list are in [docs/privacy.md](docs/privacy.md).
 
 ## Papers and their licences
 
-Open access means you may read a paper, not that you may send its full text to a
-third-party model. If that distinction matters to your institution, use a local model or
-set `fulltext: false` so only abstracts are sent.
+litdrip takes a full text only when the article opens without a login or purchase, and it never
+uses institutional or licensed access. Whether a copy may be sent to a third-party model
+depends on the article's licence and your provider's terms, and that is your call. If it
+matters to your institution, use a local model or set `fulltext: false` so only abstracts
+are sent.
 
 ## Status
 

@@ -1071,7 +1071,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("numbers", nargs="*", type=int, help="digest numbers, e.g. 4 7")
     p.add_argument("--dry-run", action="store_true", help="show what would be sent")
     p.add_argument("--check", action="store_true", help="test the credentials and collection")
-    p.add_argument("--pdf", action="store_true", help="also download and attach the open-access PDF")
+    p.add_argument("--pdf", action="store_true", help="also download and attach the PDF, if it opens without a login")
     p.set_defaults(func=cmd_zotero)
 
     p = sub.add_parser("zotero-tidy", help="sort the Zotero collection into broad subcollections")
