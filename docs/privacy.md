@@ -29,6 +29,17 @@ little reading context so it can write "what is new to you" instead of a generic
 abstract. If that is not acceptable, use a local model (Ollama, LM Studio) so nothing
 leaves the machine, or shorten `profile.md`.
 
+## Confirming a hosted model
+
+Before the first summary goes to a hosted provider, `litdrip setup` shows the table above
+for that provider and asks you to confirm. The confirmation is stored in
+`settings.local.yaml`, bound to the provider and endpoint. If you change either, you are
+asked again. Review or record it at any time with `litdrip consent`. A local endpoint
+(`localhost`, `127.0.0.1`) needs no confirmation because nothing leaves the machine.
+
+We recommend a local model or a provider you trust. The default free tier routes through
+opencode, and litdrip does not choose the provider behind it.
+
 ## Keys
 
 API keys live in `~/.litdrip/config/settings.local.yaml`, created with mode `0600`, or in

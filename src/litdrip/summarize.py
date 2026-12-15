@@ -76,6 +76,47 @@ DEPTH_ALIASES = {
 def resolve_depth(value: str | None) -> str:
     return DEPTH_ALIASES.get(str(value or "medium").strip().lower(), "medium")
 
+NUMBER_RE = re.compile(r"\d+(?:[.,]\d+)*")
+
+REWRITE_NOTE = """
+
+REWRITE NOTE: the draft below used numbers that do not appear in the material above: {numbers}.
+Rewrite it in the same format. Describe those results in words or drop them. Use only numbers
+that appear in the material above.
+"""
+
+FLAG_LINE = "> ⚠ Numbers not found in the paper text or abstract, check them against the source: {numbers}"
+
+
+def _number_keys(token: str) -> set[str]:
+    """A number as written, and with separators removed, so 0,5 / 0.5 and 1.234 / 1234 agree."""
+    return {token.replace(",", "."), re.sub(r"[.,]", "", token)}
+
+
+def unsupported_numbers(text: str, sources: list[str]) -> list[str]:
+    """Numbers in `text` that appear nowhere in `sources`. Single digits are skipped as noise."""
+    known: set[str] = set()
+    for source in sources:
+        for token in NUMBER_RE.findall(source or ""):
+            known |= _number_keys(token)
+    missing: list[str] = []
+    for token in NUMBER_RE.findall(text or ""):
+        if len(token) == 1 or _number_keys(token) & known:
+            continue
+        if token not in missing:
+            missing.append(token)
+    return missing
+
+
+def _material(paper: dict, ctx: dict, fulltext: str) -> list[str]:
+    """Everything the model was given that may legitimately contain a number."""
+    parts = [paper.get("title") or "", paper.get("abstract") or "", paper.get("published") or "",
+             paper.get("doi") or "", fulltext or "", ctx.get("profile") or ""]
+    for row in (ctx.get("nearest") or []) + (ctx.get("author_rows") or []):
+        parts.append(f"{row.get('title', '')} {row.get('published', '')}")
+    return parts
+
+
 HEADLINE_TEMPLATE = """For each numbered paper below, write one line (max 16 words) saying what it actually is or does.
 Plain, specific, no hype, no marketing words, do not just restate the title. If the abstract is missing, say what the title implies in neutral terms.
 Return only lines in the form "1. <text>", one per paper, no preamble.
@@ -170,13 +211,24 @@ def build_deep_prompt(paper: dict, ctx: dict, fulltext: str = "", depth: str = "
 
 def summarize_deep(paper: dict, ctx: dict, settings, fulltext: str = "", depth: str | None = None) -> str:
     prompt = build_deep_prompt(paper, ctx, fulltext, depth or settings.get("summary_depth") or "medium")
-    text = run_llm(
-        prompt,
-        settings.get("model"),
-        settings.get("model_fallback"),
-        int(settings.get("llm_timeout_seconds", 420)),
-    )
-    return _clean(text)
+    model, fallback = settings.get("model"), settings.get("model_fallback")
+    timeout = int(settings.get("llm_timeout_seconds", 420))
+    text = _clean(run_llm(prompt, model, fallback, timeout))
+
+    material = _material(paper, ctx, fulltext)
+    missing = unsupported_numbers(text, material)
+    if missing:
+        log.info("%s: %d number(s) not in the source, asking for a rewrite",
+                 (paper.get("title") or "")[:60], len(missing))
+        redo = prompt + REWRITE_NOTE.format(numbers=", ".join(missing)) + "\n\nDRAFT TO REWRITE:\n" + text
+        second = _clean(run_llm(redo, model, fallback, timeout))
+        second_missing = unsupported_numbers(second, material)
+        if len(second_missing) <= len(missing):
+            text, missing = second, second_missing
+    if missing:
+        log.warning("%s: unverified numbers remain: %s", (paper.get("title") or "")[:60], ", ".join(missing))
+        text = FLAG_LINE.format(numbers=", ".join(missing)) + "\n\n" + text
+    return text
 
 
 def summarize_all(papers: list[dict], contexts: dict[str, dict], fulltexts: dict[str, str], settings) -> dict[str, str]:

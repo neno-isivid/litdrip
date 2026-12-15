@@ -376,6 +376,24 @@ def run_setup(args) -> int:
         else:
             model = ""
 
+    consent = None
+    if provider in ("opencode", "openai"):
+        from .llm import consent_entry, destination, disclosure
+
+        dest = destination({"llm": {"provider": provider, "base_url": base_url, "api_key": api_key}})
+        if not dest["local"]:
+            print("\nBefore the first summary, here is what leaves this computer:")
+            for line in disclosure(dest):
+                print("  " + line)
+            agreed = _ask_yes("\nSend summaries to this provider?", default=False) if interactive \
+                else bool(answers.get("consent"))
+            if agreed:
+                consent = consent_entry(dest)
+            else:
+                provider, model = "none", ""
+                print("No provider confirmed. The digest will not run until you confirm with "
+                      "`litdrip consent`, or choose a local model.")
+
     depth = answers.get("summary_depth")
     if not depth and interactive:
         print("\nHow long should each write-up be?")
@@ -445,6 +463,8 @@ def run_setup(args) -> int:
         local["llm"] = {"provider": "openai", "base_url": base_url, "api_key": api_key}
     elif provider == "opencode":
         local["llm"] = {"provider": "opencode"}
+    if consent:
+        local["llm_consent"] = consent
     if openalex_key:
         local["openalex_api_key"] = openalex_key
     _write_yaml(local_path, local)

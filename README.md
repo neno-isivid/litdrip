@@ -145,8 +145,10 @@ the ✨ badge and the branch-out picks. There are no scores to click: a paper yo
 into Zotero's want-to-read folder is the vote, and it is read back at the start of every
 run, so the digest drifts towards what you actually open.
 
-Nothing is a language-model guess except the three paragraphs of prose — and those
-are written only from the paper's own text, with numbers quoted, never invented.
+Nothing is a language-model guess except the three paragraphs of prose. Those are asked to
+use only the paper's own text, and every number in them is checked against the paper text,
+abstract and your context. A number that cannot be found gets one rewrite. If it still
+cannot be found, the write-up carries a visible ⚠ line naming it, so you can check it.
 
 ## Daily or manual
 
@@ -180,6 +182,11 @@ OpenAlex, arXiv and RSS are free. Summaries need a model: the default is a free
 open-models tier through [opencode](https://opencode.ai), and you can point it at any
 OpenAI-compatible endpoint instead, including a local Ollama, in which case nothing
 leaves your machine. A ten-paper digest is a few tens of thousands of tokens.
+
+Before the first summary goes to a hosted model, setup shows exactly what is sent and asks you
+to confirm. `litdrip consent` shows the same disclosure later. We recommend that you set up
+your own model: a local one (Ollama, LM Studio) or a provider you trust, set with
+`llm.provider: openai` and its base URL. The free tier is convenient, not a recommendation.
 
 What leaves your computer: the search queries sent to OpenAlex/arXiv/RSS, the open-access
 paper text sent to whichever model you chose, and — for each summary — your `profile.md`

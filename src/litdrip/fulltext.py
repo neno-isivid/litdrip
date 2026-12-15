@@ -113,10 +113,13 @@ def fetch_fulltext(paper: dict, settings, client: httpx.Client) -> tuple[str, st
     """Return (text, source_kind) where source_kind is fulltext|abstract."""
     if not settings.get("fulltext", True):
         return "", "abstract"
+    is_oa = bool(paper.get("is_oa"))
+    if not is_oa:
+        # a primary-location PDF can be paywalled; only open access text is ever requested
+        return "", "abstract"
     max_chars = int(settings.get("fulltext_max_chars", 50000))
     url = (paper.get("url") or "").strip()
     pdf = (paper.get("pdf_url") or "").strip()
-    is_oa = bool(paper.get("is_oa"))
     host = ""
     try:
         host = httpx.URL(url or pdf).host or ""
@@ -126,7 +129,7 @@ def fetch_fulltext(paper: dict, settings, client: httpx.Client) -> tuple[str, st
     candidates: list[tuple[str, str]] = []
     if pdf:
         candidates.append((pdf, "pdf"))
-    if is_oa and url and "pdf" not in url.lower():
+    if url and "pdf" not in url.lower():
         candidates.append((url, "html"))
 
     for target, kind in candidates:
