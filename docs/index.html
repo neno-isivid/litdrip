@@ -114,8 +114,8 @@
         <div><em>$</em> uv pip install -e . &amp;&amp; .venv/bin/litdrip setup</div>
       </div>
       <p class="fine" style="margin-top:.9rem;max-width:46ch">Setup asks what you work on,
-      resolves your journals to ISSNs, offers a model, and previews ten recent papers
-      before writing anything. Scheduling and summary depth are questions, not
+      resolves your journals to ISSNs, offers a model, shows what a hosted model would receive and
+      asks you to confirm it, and previews ten recent papers before writing anything. Scheduling and summary depth are questions, not
       requirements.</p>
     </div>
 
@@ -128,8 +128,9 @@
          · Matches LSTM regionalisation while keeping interpretable parameters.<br>
          · Single country, no cross-domain transfer test.</p>
       <p><b style="color:var(--fg)">What they did</b></p>
-      <p>Two paragraphs of substance: data, baselines, the headline numbers, and the
-      limitation. Written from the paper, not from the abstract.</p>
+      <p>Short, medium or deep, your choice: a gist, what they did, and what is actually new.
+      Written from the paper's text where it opens without a login. Every number in it is checked
+      against the paper, your context and the abstract; one that cannot be found is flagged, not hidden.</p>
     </div>
   </div>
 </div>
@@ -158,7 +159,7 @@
 
 <section id="how">
   <h2>How it works</h2>
-  <p class="sub">Four steps, no magic. The only language model in the loop writes the prose.</p>
+  <p class="sub">Four steps, no magic. The only language model in the loop writes the prose and the one-line headlines.</p>
   <div class="flow">
     <span class="pill"><b>OpenAlex</b> journals, authors, keyword search</span> →
     <span class="pill"><b>arXiv</b> preprints</span> →
@@ -177,8 +178,8 @@
 
 <section id="sources">
   <h2>Where the papers come from</h2>
-  <p class="sub">Every source is free and needs no institutional login. Closed-access papers
-  are marked <em>abstract only</em> rather than padded with invented detail.</p>
+  <p class="sub">Every source is free and needs no institutional login. Papers that do not open
+  without a login are written up from the abstract, marked as such, and never padded with invented detail.</p>
   <table>
     <tr><th>source</th><th>what it gives you</th><th>cost</th></tr>
     <tr><td>OpenAlex</td><td>journals by ISSN, followed authors, keyword search across publishers</td><td>free; a key raises the daily budget</td></tr>
@@ -223,7 +224,9 @@
       <li><b>Limits</b> — free models are rate limited and occasionally slow. litdrip
       retries, falls back, and logs what happened rather than failing the morning.</li>
       <li><b>Privacy</b> — the paper text goes to the model endpoint opencode routes to.
-      Your database, your saves and your digests never leave your machine.</li>
+      Setup asks you to confirm that before the first summary, and <code>litdrip consent</code> shows it
+      again. Your database, your saves and your digests never leave your machine. We recommend
+      your own model, a local one or a provider you trust.</li>
       <li><b>No lock-in</b> — set <code>llm.provider: openai</code> with any
       OpenAI-compatible base URL. Point it at a local Ollama and nothing leaves your
       computer at all.</li>
