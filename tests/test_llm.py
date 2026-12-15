@@ -1,4 +1,5 @@
 import json
+import sys
 
 import httpx
 import pytest
@@ -54,7 +55,8 @@ def test_record_consent_writes_private_local_file(home, monkeypatch):
     data = yaml.safe_load(path.read_text(encoding="utf-8"))
     assert data["llm_consent"]["provider"] == "opencode"
     assert data["llm_consent"]["accepted_at"] == entry["accepted_at"]
-    assert oct(path.stat().st_mode & 0o777) == "0o600"
+    if sys.platform != "win32":  # POSIX modes do not apply on Windows
+        assert oct(path.stat().st_mode & 0o777) == "0o600"
 
 
 def test_openai_call_returns_text(monkeypatch):
